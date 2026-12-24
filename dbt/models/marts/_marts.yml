@@ -1,0 +1,15 @@
+version: 2
+models:
+  - name: publish_events
+    columns:
+      - {name: event_code, data_tests: [unique, not_null]}
+      - name: date_certainty
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['exact', 'approximate']}
+  - name: publish_event_sources
+    columns:
+      - name: event_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('publish_events'), field: event_code}

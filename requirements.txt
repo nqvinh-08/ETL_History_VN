@@ -1,0 +1,4 @@
+dbt-core<1.12
+dbt-postgres
+psycopg[binary]
+PyYAML>=6.0

@@ -1,0 +1,421 @@
+"""Load: nạp dữ liệu lịch sử có cấu trúc vào PostgreSQL/SQLite, chống trùng lặp và phát hiện mâu thuẫn."""
+from dataclasses import asdict
+import json
+from typing import Dict, Tuple
+
+from etl.db import DatabaseClient
+from etl.transform.classifier import TransformedBundle
+from etl.transform.ie_extractor import ExtractedDynasty, ExtractedFigure, ExtractedPlace
+from etl.validate import ValidationReport
+
+
+class DatabaseLoader:
+    """Nạp dữ liệu vào schema raw và app với transaction, UPSERT và kiểm soát xung đột."""
+
+    def __init__(self, db: DatabaseClient) -> None:
+        self.db = db
+
+    def is_file_unchanged(self, file_hash: str) -> bool:
+        row = self.db.fetchone(
+            "select id from raw.pdf_documents where file_hash = %s and status in ('processed', 'completed')",
+            (file_hash,),
+        )
+        return row is not None
+
+    def mark_file_failed(self, file_path: str, file_name: str, file_hash: str | None, error_msg: str) -> None:
+        """Ghi nhận trạng thái failed + tăng retry_count để hỗ trợ --retry-failed."""
+        with self.db.transaction():
+            row = self.db.fetchone("select id, retry_count from raw.pdf_documents where file_path = %s", (file_path,))
+            if row is not None:
+                self.db.execute(
+                    "update raw.pdf_documents set status = 'failed', retry_count = retry_count + 1, "
+                    "last_error = %s, last_processed_at = now() where id = %s",
+                    (error_msg[:1000], row[0]),
+                )
+            else:
+                fallback_hash = file_hash or f"failed:{file_name}:{abs(hash(file_path))}"
+                self.db.execute(
+                    "insert into raw.pdf_documents(file_name, file_path, file_hash, adapter_name, status, retry_count, last_error) "
+                    "values (%s, %s, %s, 'unknown', 'failed', 1, %s) on conflict (file_hash) do update set "
+                    "status = 'failed', retry_count = raw.pdf_documents.retry_count + 1, last_error = excluded.last_error",
+                    (file_name, file_path, fallback_hash, error_msg[:1000]),
+                )
+
+    def get_failed_file_paths(self) -> list[str]:
+        rows = self.db.fetchall("select file_path from raw.pdf_documents where status = 'failed'")
+        return [str(r[0]) for r in rows]
+
+    def _record_conflict(
+        self,
+        entity_type: str,
+        entity_key: str,
+        field_name: str,
+        existing_val: str,
+        incoming_val: str,
+        existing_source_id: int | None,
+        incoming_source_id: int,
+        printed_page: int | None,
+        file_page: int | None,
+        note: str,
+    ) -> None:
+        self.db.execute(
+            "insert into app.extraction_conflicts("
+            "entity_type, entity_key, field_name, existing_value, incoming_value, "
+            "existing_source_id, incoming_source_id, printed_page, file_page, status, note) "
+            "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'needs_review', %s)",
+            (
+                entity_type, entity_key, field_name, existing_val, incoming_val,
+                existing_source_id, incoming_source_id, printed_page, file_page, note,
+            ),
+        )
+
+    def _upsert_source(self, bundle: TransformedBundle) -> int:
+        meta = bundle.document.metadata
+        self.db.execute(
+            "insert into app.sources(title, authors, publisher, edition, published_year, url, file_hash, processing_status) "
+            "values (%s, %s, %s, %s, %s, %s, %s, 'completed') "
+            "on conflict (title) do update set "
+            "authors = coalesce(app.sources.authors, excluded.authors), "
+            "publisher = coalesce(app.sources.publisher, excluded.publisher), "
+            "edition = coalesce(app.sources.edition, excluded.edition), "
+            "published_year = coalesce(app.sources.published_year, excluded.published_year), "
+            "url = coalesce(app.sources.url, excluded.url), "
+            "file_hash = excluded.file_hash, processing_status = 'completed'",
+            (meta.title, meta.authors, meta.publisher, meta.edition, meta.published_year, meta.url, meta.file_hash),
+        )
+        row = self.db.fetchone("select id from app.sources where title = %s", (meta.title,))
+        assert row is not None
+        return int(row[0])
+
+    def _upsert_pdf_document(self, bundle: TransformedBundle, source_id: int) -> int:
+        doc = bundle.document
+        meta = doc.metadata
+        existing = self.db.fetchone("select id from raw.pdf_documents where file_hash = %s", (meta.file_hash,))
+        if existing is None:
+            existing = self.db.fetchone("select id from raw.pdf_documents where file_path = %s", (meta.file_path,))
+
+        if existing is not None:
+            doc_id = int(existing[0])
+            self.db.execute(
+                "update raw.pdf_documents set file_name=%s, file_path=%s, file_hash=%s, file_size=%s, "
+                "source_id=%s, title=%s, authors=%s, publisher=%s, published_year=%s, "
+                "page_count=%s, adapter_name=%s, status='completed', last_error=null, last_processed_at=now() "
+                "where id=%s",
+                (
+                    meta.file_name, meta.file_path, meta.file_hash, meta.file_size, source_id,
+                    meta.title, meta.authors, meta.publisher, meta.published_year,
+                    meta.page_count, doc.adapter_name, doc_id,
+                ),
+            )
+            return doc_id
+
+        self.db.execute(
+            "insert into raw.pdf_documents(file_name, file_path, file_hash, file_size, source_id, "
+            "title, authors, publisher, published_year, page_count, adapter_name, status) "
+            "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'completed')",
+            (
+                meta.file_name, meta.file_path, meta.file_hash, meta.file_size, source_id,
+                meta.title, meta.authors, meta.publisher, meta.published_year,
+                meta.page_count, doc.adapter_name,
+            ),
+        )
+        row = self.db.fetchone("select id from raw.pdf_documents where file_hash = %s", (meta.file_hash,))
+        assert row is not None
+        return int(row[0])
+
+    def _upsert_figure(self, fig: ExtractedFigure, source_id: int) -> int:
+        bio_text = " ".join(fig.biography_snippets) if fig.biography_snippets else None
+        aliases_text = "; ".join(fig.aliases) if fig.aliases else None
+        titles_text = "; ".join(fig.titles_positions) if fig.titles_positions else None
+
+        existing = self.db.fetchone(
+            "select id, birth_year, death_year, biography, verification_status from app.figures where name = %s",
+            (fig.name,),
+        )
+        if existing is None:
+            self.db.execute(
+                "insert into app.figures("
+                "name, birth_name, courtesy_name, aliases, birth_year, death_year, hometown, "
+                "biography, titles_positions, dynasty_or_period, verification_status) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'needs_review')",
+                (
+                    fig.name, fig.birth_name, fig.courtesy_name, aliases_text,
+                    fig.birth_year, fig.death_year, fig.hometown,
+                    bio_text, titles_text, fig.dynasty_or_period,
+                ),
+            )
+            row = self.db.fetchone("select id from app.figures where name = %s", (fig.name,))
+            assert row is not None
+            fig_id = int(row[0])
+        else:
+            fig_id = int(existing[0])
+            ex_birth, ex_death, ex_bio, ver_status = existing[1], existing[2], existing[3], existing[4]
+
+            # Phát hiện mâu thuẫn năm sinh/năm mất giữa các tài liệu
+            if ex_birth is not None and fig.birth_year is not None and ex_birth != fig.birth_year:
+                self._record_conflict(
+                    "figure", fig.name, "birth_year", str(ex_birth), str(fig.birth_year),
+                    None, source_id, None, None, f"Mâu thuẫn năm sinh nhân vật {fig.name}",
+                )
+            if ex_death is not None and fig.death_year is not None and ex_death != fig.death_year:
+                self._record_conflict(
+                    "figure", fig.name, "death_year", str(ex_death), str(fig.death_year),
+                    None, source_id, None, None, f"Mâu thuẫn năm mất nhân vật {fig.name}",
+                )
+
+            if ver_status != "verified":
+                merged_bio = ex_bio or ""
+                if bio_text and bio_text not in merged_bio and len(merged_bio) < 5000:
+                    merged_bio = f"{merged_bio}\n{bio_text}".strip()
+                self.db.execute(
+                    "update app.figures set "
+                    "birth_name = coalesce(birth_name, %s), "
+                    "courtesy_name = coalesce(courtesy_name, %s), "
+                    "aliases = coalesce(aliases, %s), "
+                    "birth_year = coalesce(birth_year, %s), "
+                    "death_year = coalesce(death_year, %s), "
+                    "hometown = coalesce(hometown, %s), "
+                    "titles_positions = coalesce(titles_positions, %s), "
+                    "dynasty_or_period = coalesce(dynasty_or_period, %s), "
+                    "biography = %s "
+                    "where id = %s",
+                    (
+                        fig.birth_name, fig.courtesy_name, aliases_text,
+                        fig.birth_year, fig.death_year, fig.hometown,
+                        titles_text, fig.dynasty_or_period, merged_bio or None, fig_id,
+                    ),
+                )
+
+        for printed_page, file_page, quote in fig.citations:
+            self.db.execute(
+                "insert into app.figure_sources(figure_id, source_id, printed_page, file_page, quote_text, verification_status) "
+                "values (%s, %s, %s, %s, %s, 'needs_review') on conflict do nothing",
+                (fig_id, source_id, printed_page, file_page, quote),
+            )
+        return fig_id
+
+    def _upsert_dynasty(self, dyn: ExtractedDynasty, source_id: int) -> int:
+        existing = self.db.fetchone(
+            "select id, verification_status from app.dynasties where name = %s",
+            (dyn.name,),
+        )
+        if existing is None:
+            self.db.execute(
+                "insert into app.dynasties(name, start_year, end_year, founder, capital, founding_context, ending_context) "
+                "values (%s, %s, %s, %s, %s, %s, %s)",
+                (dyn.name, dyn.start_year, dyn.end_year, dyn.founder, dyn.capital, dyn.founding_context, dyn.ending_context),
+            )
+            row = self.db.fetchone("select id from app.dynasties where name = %s", (dyn.name,))
+            assert row is not None
+            dyn_id = int(row[0])
+        else:
+            dyn_id = int(existing[0])
+            if existing[1] != "verified":
+                self.db.execute(
+                    "update app.dynasties set "
+                    "start_year = coalesce(start_year, %s), end_year = coalesce(end_year, %s), "
+                    "founder = coalesce(founder, %s), capital = coalesce(capital, %s), "
+                    "founding_context = coalesce(founding_context, %s), "
+                    "ending_context = coalesce(ending_context, %s) where id = %s",
+                    (dyn.start_year, dyn.end_year, dyn.founder, dyn.capital, dyn.founding_context, dyn.ending_context, dyn_id),
+                )
+
+        for printed_page, file_page, quote in dyn.citations:
+            self.db.execute(
+                "insert into app.dynasty_sources(dynasty_id, source_id, printed_page, file_page, quote_text) "
+                "values (%s, %s, %s, %s, %s) on conflict do nothing",
+                (dyn_id, source_id, printed_page, file_page, quote),
+            )
+        return dyn_id
+
+    def _upsert_place(self, plc: ExtractedPlace, source_id: int) -> int:
+        desc = " ".join(plc.historical_descriptions) if plc.historical_descriptions else None
+        existing = self.db.fetchone(
+            "select id, verification_status from app.places where source_name = %s",
+            (plc.name,),
+        )
+        if existing is None:
+            self.db.execute(
+                "insert into app.places(source_name, historical_description) values (%s, %s)",
+                (plc.name, desc),
+            )
+            row = self.db.fetchone("select id from app.places where source_name = %s", (plc.name,))
+            assert row is not None
+            plc_id = int(row[0])
+        else:
+            plc_id = int(existing[0])
+            if existing[1] != "verified" and desc:
+                self.db.execute(
+                    "update app.places set historical_description = coalesce(historical_description, %s) where id = %s",
+                    (desc, plc_id),
+                )
+
+        for alias_name, name_type in plc.aliases:
+            self.db.execute(
+                "insert into app.place_names(place_id, name, name_type) values (%s, %s, %s) on conflict do nothing",
+                (plc_id, alias_name, name_type),
+            )
+
+        for printed_page, file_page, quote in plc.citations:
+            self.db.execute(
+                "insert into app.place_sources(place_id, source_id, printed_page, file_page, quote_text) "
+                "values (%s, %s, %s, %s, %s) on conflict do nothing",
+                (plc_id, source_id, printed_page, file_page, quote),
+            )
+        return plc_id
+
+    def load_bundle(self, bundle: TransformedBundle, report: ValidationReport) -> Tuple[int, int]:
+        """Nạp toàn bộ trang thô, nhân vật, triều đại, địa danh, sự kiện & diễn biến trong 1 transaction."""
+        loaded_count = 0
+        skipped_count = bundle.records_skipped + report.rejected_count
+
+        with self.db.transaction():
+            source_id = self._upsert_source(bundle)
+            doc_id = self._upsert_pdf_document(bundle, source_id)
+
+            self.db.execute("delete from raw.document_pages where document_id = %s", (doc_id,))
+            for page in bundle.document.pages:
+                tables_json = json.dumps([asdict(t) for t in page.tables], ensure_ascii=False) if page.tables else None
+                self.db.execute(
+                    "insert into raw.document_pages(document_id, file_page, printed_page, printed_page_label, "
+                    "body, footnotes, tables_json) values (%s, %s, %s, %s, %s, %s, %s)",
+                    (doc_id, page.file_page, page.printed_page, page.printed_page_label, page.body, page.footnotes, tables_json),
+                )
+
+            fig_ids_by_name: Dict[str, int] = {f.name: self._upsert_figure(f, source_id) for f in bundle.figures}
+            dyn_ids_by_name: Dict[str, int] = {d.name: self._upsert_dynasty(d, source_id) for d in bundle.dynasties}
+            plc_ids_by_name: Dict[str, int] = {p.name: self._upsert_place(p, source_id) for p in bundle.places}
+
+            for ev in report.valid_events:
+                # Kiểm tra mâu thuẫn niên đại nếu cùng tiêu đề nhưng khác start_year từ nguồn khác
+                conflict_row = self.db.fetchone(
+                    "select v.start_year, s.source_id from app.event_versions v "
+                    "left join app.event_version_sources s on s.event_version_id = v.id "
+                    "where lower(v.title) = lower(%s) and v.start_year != %s limit 1",
+                    (ev.title, ev.start_year),
+                )
+                has_conflict = conflict_row is not None
+                conflict_note = None
+                if conflict_row is not None:
+                    conflict_note = f"Mâu thuẫn năm ({conflict_row[0]} vs {ev.start_year}) giữa các tài liệu."
+                    self._record_conflict(
+                        "event", ev.event_code, "start_year",
+                        str(conflict_row[0]), str(ev.start_year),
+                        conflict_row[1], source_id,
+                        ev.citations[0].printed_page if ev.citations else None,
+                        ev.citations[0].file_page if ev.citations else None,
+                        conflict_note,
+                    )
+
+                self.db.execute("insert into app.events(code) values (%s) on conflict (code) do nothing", (ev.event_code,))
+                ev_row = self.db.fetchone("select id from app.events where code = %s", (ev.event_code,))
+                assert ev_row is not None
+                event_id = int(ev_row[0])
+
+                ver_row = self.db.fetchone(
+                    "select id, status, verification_status from app.event_versions where event_id = %s and version_no = 1",
+                    (event_id,),
+                )
+                if ver_row is None:
+                    self.db.execute(
+                        "insert into app.event_versions("
+                        "event_id, version_no, status, title, event_type, summary, content, location_text, "
+                        "context, root_cause, direct_cause, objectives, forces, direct_result, "
+                        "long_term_impact, historical_significance, historical_lessons, "
+                        "start_year, start_month, start_day, end_year, end_month, end_day, "
+                        "date_text, date_certainty, verification_status, has_conflict, conflict_note) "
+                        "values (%s, 1, 'draft', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+                        "%s, %s, %s, %s, %s, %s, %s, %s, 'needs_review', %s, %s)",
+                        (
+                            event_id, ev.title, ev.event_type, ev.summary, ev.content, ev.location_text,
+                            ev.context, ev.root_cause, ev.direct_cause, ev.objectives, ev.forces,
+                            ev.direct_result, ev.long_term_impact, ev.historical_significance, ev.historical_lessons,
+                            ev.start_year, ev.start_month, ev.start_day, ev.end_year, ev.end_month, ev.end_day,
+                            ev.date_text, ev.date_certainty, 1 if has_conflict else 0, conflict_note,
+                        ),
+                    )
+                    ver_row = self.db.fetchone(
+                        "select id, status, verification_status from app.event_versions where event_id = %s and version_no = 1",
+                        (event_id,),
+                    )
+                    assert ver_row is not None
+                    version_id = int(ver_row[0])
+                else:
+                    version_id, ver_status, ver_check = int(ver_row[0]), str(ver_row[1]), str(ver_row[2] or "")
+                    if ver_status != "draft" or ver_check == "verified":
+                        skipped_count += 1
+                        continue
+                    self.db.execute(
+                        "update app.event_versions set "
+                        "event_type = coalesce(event_type, %s), "
+                        "summary = case when length(%s) > length(coalesce(summary, '')) then %s else summary end, "
+                        "content = case when length(%s) > length(coalesce(content, '')) then %s else content end, "
+                        "location_text = coalesce(location_text, %s), "
+                        "context = coalesce(context, %s), root_cause = coalesce(root_cause, %s), "
+                        "direct_cause = coalesce(direct_cause, %s), objectives = coalesce(objectives, %s), "
+                        "forces = coalesce(forces, %s), direct_result = coalesce(direct_result, %s), "
+                        "long_term_impact = coalesce(long_term_impact, %s), "
+                        "historical_significance = coalesce(historical_significance, %s), "
+                        "historical_lessons = coalesce(historical_lessons, %s) "
+                        "where id = %s and status = 'draft'",
+                        (
+                            ev.event_type, ev.summary, ev.summary, ev.content, ev.content, ev.location_text,
+                            ev.context, ev.root_cause, ev.direct_cause, ev.objectives, ev.forces,
+                            ev.direct_result, ev.long_term_impact, ev.historical_significance, ev.historical_lessons,
+                            version_id,
+                        ),
+                    )
+
+                # Nạp diễn biến theo mốc thời gian (app.event_timelines)
+                for st in ev.timelines:
+                    self.db.execute(
+                        "insert into app.event_timelines("
+                        "event_version_id, sequence_no, time_text, start_year, start_month, start_day, end_year, "
+                        "location, details, raw_excerpt, normalized_summary, participants, key_actions, forces, "
+                        "stage_result, source_id, printed_page, file_page, verification_status) "
+                        "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'needs_review') "
+                        "on conflict do nothing",
+                        (
+                            version_id, st.sequence_no, st.time_text, st.start_year, st.start_month, st.start_day,
+                            st.end_year, st.location, st.details, st.raw_excerpt, st.normalized_summary,
+                            ", ".join(st.participants) if st.participants else None,
+                            st.key_actions, st.forces, st.stage_result,
+                            source_id, st.printed_page, st.file_page,
+                        ),
+                    )
+
+                for fname in ev.figure_names:
+                    fid = fig_ids_by_name.get(fname)
+                    if fid is not None:
+                        self.db.execute(
+                            "insert into app.event_version_figures(event_version_id, figure_id) values (%s, %s) on conflict do nothing",
+                            (version_id, fid),
+                        )
+
+                for pname in ev.place_names:
+                    pid = plc_ids_by_name.get(pname)
+                    if pid is not None:
+                        self.db.execute(
+                            "insert into app.event_version_places(event_version_id, place_id) values (%s, %s) on conflict do nothing",
+                            (version_id, pid),
+                        )
+
+                for dname in ev.dynasty_names:
+                    did = dyn_ids_by_name.get(dname)
+                    if did is not None:
+                        self.db.execute(
+                            "insert into app.event_version_dynasties(event_version_id, dynasty_id) values (%s, %s) on conflict do nothing",
+                            (version_id, did),
+                        )
+
+                for cit in ev.citations:
+                    printed = cit.printed_page if cit.printed_page is not None else cit.file_page
+                    self.db.execute(
+                        "insert into app.event_version_sources(event_version_id, source_id, printed_page, file_page, verified) "
+                        "values (%s, %s, %s, %s, false) on conflict do nothing",
+                        (version_id, source_id, printed, cit.file_page),
+                    )
+
+                loaded_count += 1
+
+        return loaded_count, skipped_count
