@@ -79,6 +79,26 @@ def _extract_pdftotext_pages(file_path: Path) -> List[str]:
     return pages
 
 
+def _ocr_pdf_pages(file_path: Path) -> List[str]:
+    """Fallback OCR bằng pdftoppm + tesseract cho PDF dạng ảnh scan (nếu máy có cài tesseract)."""
+    import shutil
+    import tempfile
+    if not shutil.which("pdftoppm") or not shutil.which("tesseract"):
+        return []
+    with tempfile.TemporaryDirectory() as tmpdir:
+        prefix = Path(tmpdir) / "page"
+        subprocess.run(["pdftoppm", "-png", "-r", "200", str(file_path), str(prefix)], check=False, timeout=180)
+        images = sorted(Path(tmpdir).glob("page-*.png"))
+        ocr_pages: List[str] = []
+        for img in images:
+            res = subprocess.run(
+                ["tesseract", str(img), "stdout", "-l", "vie+eng"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+            )
+            ocr_pages.append(unicodedata.normalize("NFC", res.stdout or ""))
+        return ocr_pages
+
+
 def _extract_year(text: Optional[str]) -> Optional[int]:
     if not text:
         return None
@@ -112,9 +132,13 @@ def read_document_raw(
         raw_pages = _extract_pdftotext_pages(file_path)
         page_count = int(info.get("Pages", len(raw_pages) or 0))
         if not raw_pages or all(not p.strip() for p in raw_pages):
-            raise PDFExtractionError(
-                f"PDF không chứa văn bản trích xuất được (có thể là file rỗng hoặc scan ảnh chưa OCR): {file_path.name}"
-            )
+            ocr_pages = _ocr_pdf_pages(file_path)
+            if ocr_pages and any(p.strip() for p in ocr_pages):
+                raw_pages = ocr_pages
+            else:
+                raise PDFExtractionError(
+                    f"PDF không chứa văn bản trích xuất được (file rỗng hoặc scan ảnh nhưng thiếu tesseract OCR): {file_path.name}"
+                )
         raw_title = (info.get("Title") or "").strip()
         title = str(override.get("title") or (raw_title if raw_title and raw_title.lower() != "untitled" else _humanize_filename(file_path.stem)))
         authors = override.get("authors") or (info.get("Author") or "").strip() or None

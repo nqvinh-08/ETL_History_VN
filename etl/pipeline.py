@@ -165,7 +165,10 @@ def run_etl(
                 )
 
     run_status = "completed"
-    if failed_files > 0 and processed_files > 0:
+    if len(files) == 0 and not retry_failed:
+        run_status = "no_files_found"
+        logger.warning("Không tìm thấy file PDF nào trong %s.", config.pdf_dir)
+    elif failed_files > 0 and processed_files > 0:
         run_status = "completed_with_errors"
     elif failed_files > 0 and processed_files == 0 and skipped_files == 0:
         run_status = "failed"

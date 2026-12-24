@@ -88,6 +88,15 @@ STOP_PROPER_NAMES = {
     "Nhà Xuất", "Khoa Học", "Xã Hội", "Bắc Thuộc", "Thế Kỷ",
 }
 
+NON_FIGURE_NAMES = STOP_PROPER_NAMES | {
+    "An Nam", "Giao Châu", "Hoan Châu", "Ái Châu", "Quảng Châu", "Tĩnh Hải",
+    "Nam Hán", "Đông Hán", "Tây Hán", "Nhà Hán", "Nhà Đường", "Nhà Tống",
+    "Nhà Minh", "Nhà Thanh", "Nhà Nguyên", "Đại Việt", "Đại Cồ Việt",
+    "Văn Lang", "Âu Lạc", "Vạn Xuân", "Nam Việt", "Champa", "Lâm Ấp",
+    "Phù Nam", "Tống Bình", "Đại La", "Thăng Long", "Cổ Loa", "Đông Đô",
+    "Hoa Lư", "Phú Xuân", "Gia Định", "Hà Nội", "Bắc Bộ", "Trung Bộ", "Nam Bộ",
+}
+
 
 @dataclass
 class ExtractedFigure:
@@ -173,7 +182,7 @@ def extract_figures_from_sentence(
 
     def _register(name: str, title: Optional[str] = None) -> None:
         norm = normalize_proper_name(name)
-        if len(norm) < 4 or norm in STOP_PROPER_NAMES:
+        if len(norm) < 4 or norm in NON_FIGURE_NAMES:
             return
         if norm not in found_names:
             found_names.append(norm)
@@ -233,6 +242,19 @@ def extract_figures_from_sentence(
     return found_names
 
 
+def _normalize_dynasty_name(raw_name: str) -> str:
+    """Chuẩn hóa tên triều đại (ví dụ 'NHÀ ĐINH' / 'nhà đinh' -> 'Nhà Đinh')."""
+    words = normalize_proper_name(raw_name).lower().split()
+    keep_lower = {"đại", "sơ", "trung", "hưng"}
+    out = []
+    for i, w in enumerate(words):
+        if i > 0 and w in keep_lower:
+            out.append(w)
+        else:
+            out.append(w[:1].upper() + w[1:])
+    return " ".join(out)
+
+
 def extract_dynasties_from_sentence(
     sent: str,
     dates: List[ParsedDate],
@@ -243,9 +265,7 @@ def extract_dynasties_from_sentence(
     """Trích xuất triều đại lịch sử và thông tin đi kèm."""
     found: List[str] = []
     for m in DYNASTY_RE.finditer(sent):
-        name = normalize_proper_name(m.group(1))
-        # Chuẩn hóa chữ cái đầu: "nhà Lý" -> "Nhà Lý"
-        name = name[:1].upper() + name[1:]
+        name = _normalize_dynasty_name(m.group(1))
         if name not in found:
             found.append(name)
         if name not in dynasties_map:

@@ -1,71 +1,44 @@
-
 #!/usr/bin/env bash
 # Dùng:
-#   ./run_pipeline.sh                  (quét toàn bộ data/pdf/)
+#   ./run_pipeline.sh                  (quét toàn bộ thư mục data/pdf/)
+#   ./run_pipeline.sh --force          (ép chạy lại toàn bộ PDF)
+#   ./run_pipeline.sh --retry-failed   (chạy lại các file bị lỗi)
 #   ./run_pipeline.sh data/pdf/a.pdf   (chỉ chạy 1 file)
-
 set -euo pipefail
+cd "$(dirname "$0")"
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$PROJECT_DIR"
-
-# Sử dụng môi trường Python riêng của dự án
-PYTHON="$PROJECT_DIR/.venv/bin/python"
-DBT="$PROJECT_DIR/.venv/bin/dbt"
-
-if [[ ! -x "$PYTHON" ]]; then
-    echo "[ERROR] Không tìm thấy Python: $PYTHON"
-    exit 1
+if [[ -f ".env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source ".env"
+  set +a
 fi
 
-if [[ ! -x "$DBT" ]]; then
-    echo "[ERROR] Không tìm thấy dbt: $DBT"
-    exit 1
-fi
-
-# Load environment
-if [[ -f "$PROJECT_DIR/.env" ]]; then
-    set -a
-    # shellcheck disable=SC1091
-    source "$PROJECT_DIR/.env"
-    set +a
-fi
-
-export PGHOST="${PGHOST:-localhost}"
-export PGPORT="${PGPORT:-5432}"
-export PGUSER="${PGUSER:-postgres}"
-export PGPASSWORD="${PGPASSWORD:-postgres}"
-export PGDATABASE="${PGDATABASE:-su_viet}"
-
+export PGHOST="${PGHOST:-localhost}" PGPORT="${PGPORT:-5432}" PGUSER="${PGUSER:-postgres}" PGPASSWORD="${PGPASSWORD:-postgres}" PGDATABASE="${PGDATABASE:-suviet}"
 export DB_URL="${DB_URL:-host=$PGHOST port=$PGPORT user=$PGUSER password=$PGPASSWORD dbname=$PGDATABASE}"
 
-echo "[INFO] Python: $("$PYTHON" --version)"
-echo "[INFO] Database: $PGDATABASE"
+WITH_DBT=0
+ARGS=()
+for arg in "$@"; do
+  if [[ "$arg" == "--with-dbt" ]]; then
+    WITH_DBT=1
+  else
+    ARGS+=("$arg")
+  fi
+done
 
-# Step 1: ETL
-if [[ $# -ge 1 ]]; then
-    TARGET="$(realpath "$1")"
-
-    if [[ -d "$TARGET" ]]; then
-        "$PYTHON" -m etl.cli --pdf-dir "$TARGET"
-    else
-        "$PYTHON" -m etl.cli --file "$TARGET"
-    fi
+if [[ ${#ARGS[@]} -ge 1 && -e "${ARGS[0]}" ]]; then
+  TARGET="$(realpath "${ARGS[0]}")"
+  if [[ -d "$TARGET" ]]; then
+    python3 -m etl.cli --pdf-dir "$TARGET" "${ARGS[@]:1}"
+  else
+    python3 -m etl.cli --file "$TARGET" "${ARGS[@]:1}"
+  fi
 else
-    "$PYTHON" -m etl.cli --pdf-dir "data/pdf"
+  python3 -m etl.cli --pdf-dir "data/pdf" "${ARGS[@]}"
 fi
 
-# Step 2: dbt + Publish
-if [[ "$DB_URL" != sqlite* ]]; then
-    echo "[INFO] Running dbt build..."
-
-    (
-        cd "$PROJECT_DIR/dbt"
-        "$DBT" build --profiles-dir .
-    )
-
-    echo "[INFO] Publishing data..."
-    "$PYTHON" "$PROJECT_DIR/ingestion/publish.py"
+if [[ "$WITH_DBT" -eq 1 ]] && command -v dbt >/dev/null 2>&1 && [[ "$DB_URL" != sqlite* ]]; then
+  (cd dbt && dbt build --profiles-dir .)
+  python3 ingestion/publish.py
 fi
-
-echo "[SUCCESS] Pipeline completed!"

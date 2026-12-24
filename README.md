@@ -6,6 +6,29 @@ Hệ thống tự động tiếp nhận nhiều tài liệu PDF từ `data/pdf/`
 
 ---
 
+## Luồng dữ liệu (Data Workflow) qua từng tầng schema
+
+```mermaid
+flowchart LR
+    PDF["data/pdf/*.pdf"] -->|"1. Extract (Poppler + Adapter)"| RAW["Schema raw<br/>pdf_documents, document_pages<br/>etl_runs, etl_file_logs"]
+    RAW -->|"2. Transform & IE (Python)"| VAL["3. Validate & Conflict Check<br/>Kiểm tra năm, nguồn gốc,<br/>mâu thuẫn đa tài liệu"]
+    VAL -->|"4. Load (Transaction + UPSERT)"| APP["Schema app (Dữ liệu cuối cùng)<br/>sources, figures, dynasties, places<br/>events, event_versions, event_timelines<br/>bảng nối & extraction_conflicts"]
+```
+
+### Chi tiết dữ liệu ở từng tầng
+1. **Tầng `raw` (Lưu trữ thô & kiểm toán ETL)**:
+   - `raw.pdf_documents`: Lưu tên file, đường dẫn, `SHA-256` checksum, `source_id`, trạng thái (`completed` / `failed`), số lần retry.
+   - `raw.document_pages`: Lưu toàn bộ văn bản từng trang (`file_page`, `printed_page`, `body`, `footnotes`, `tables_json`).
+   - `raw.etl_runs` & `raw.etl_file_logs`: Nhật ký từng lần chạy và từng file (thời gian, số trang, số bản ghi, lỗi theo giai đoạn).
+2. **Tầng `app` (Dữ liệu tri thức lịch sử cuối cùng)**:
+   - **Nguồn**: `app.sources` (mỗi PDF một dòng riêng).
+   - **Thực thể độc lập**: `app.figures` (hồ sơ nhân vật), `app.dynasties` (triều đại), `app.places` & `app.place_names` (địa danh & tên cũ/mới).
+   - **Sự kiện & Diễn biến**: `app.events`, `app.event_versions` (bối cảnh, nguyên nhân, lực lượng, kết quả, ý nghĩa — mặc định `status='draft'`), `app.event_timelines` (các mốc diễn biến chi tiết theo trình tự).
+   - **Truy xuất nguồn & Quan hệ N–N**: `app.figure_sources`, `app.dynasty_sources`, `app.place_sources`, `app.event_version_sources`, `app.event_version_figures`, `app.event_version_places`, `app.event_version_dynasties`, `app.event_relations`.
+   - **Kiểm soát chất lượng**: `app.extraction_conflicts` ghi nhận các thông tin mâu thuẫn giữa các tài liệu để người duyệt đối chiếu.
+
+---
+
 ## 1. Cài đặt môi trường & Dependencies
 
 - **Yêu cầu hệ thống:** Python 3.10+, Poppler (`pdftotext`, `pdfinfo`), PostgreSQL 16 (hoặc Docker Compose).
@@ -40,9 +63,10 @@ Hệ thống tự động tiếp nhận nhiều tài liệu PDF từ `data/pdf/`
   ```bash
   python3 -m etl.cli --retry-failed
   ```
-- Ép xử lý lại toàn bộ file (kể cả file không đổi checksum):
+- Ép xử lý lại toàn bộ file (kể cả file không đổi checksum — **bắt buộc dùng 1 lần nếu nâng cấp từ phiên bản ETL cũ** để nạp bổ sung `dynasties`, `event_timelines`, `figures`):
   ```bash
-  python3 -m etl.cli --pdf-dir data/pdf --force
+  ./run_pipeline.sh --force
+  # hoặc: python3 -m etl.cli --pdf-dir data/pdf --force
   ```
 
 ---

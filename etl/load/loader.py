@@ -9,6 +9,13 @@ from etl.transform.ie_extractor import ExtractedDynasty, ExtractedFigure, Extrac
 from etl.validate import ValidationReport
 
 
+def _clip(val: str | None, max_len: int) -> str | None:
+    if val is None:
+        return None
+    s = val.strip()
+    return s[:max_len] if len(s) > max_len else s
+
+
 class DatabaseLoader:
     """Nạp dữ liệu vào schema raw và app với transaction, UPSERT và kiểm soát xung đột."""
 
@@ -17,7 +24,7 @@ class DatabaseLoader:
 
     def is_file_unchanged(self, file_hash: str) -> bool:
         row = self.db.fetchone(
-            "select id from raw.pdf_documents where file_hash = %s and status in ('processed', 'completed')",
+            "select id from raw.pdf_documents where file_hash = %s and status = 'completed'",
             (file_hash,),
         )
         return row is not None
@@ -64,7 +71,7 @@ class DatabaseLoader:
             "existing_source_id, incoming_source_id, printed_page, file_page, status, note) "
             "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'needs_review', %s)",
             (
-                entity_type, entity_key, field_name, existing_val, incoming_val,
+                _clip(entity_type, 28), _clip(entity_key, 115), _clip(field_name, 55), existing_val, incoming_val,
                 existing_source_id, incoming_source_id, printed_page, file_page, note,
             ),
         )
@@ -139,9 +146,9 @@ class DatabaseLoader:
                 "biography, titles_positions, dynasty_or_period, verification_status) "
                 "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'needs_review')",
                 (
-                    fig.name, fig.birth_name, fig.courtesy_name, aliases_text,
-                    fig.birth_year, fig.death_year, fig.hometown,
-                    bio_text, titles_text, fig.dynasty_or_period,
+                    _clip(fig.name, 145), _clip(fig.birth_name, 145), _clip(fig.courtesy_name, 145), aliases_text,
+                    fig.birth_year, fig.death_year, _clip(fig.hometown, 195),
+                    bio_text, titles_text, _clip(fig.dynasty_or_period, 195),
                 ),
             )
             row = self.db.fetchone("select id from app.figures where name = %s", (fig.name,))
@@ -180,9 +187,9 @@ class DatabaseLoader:
                     "biography = %s "
                     "where id = %s",
                     (
-                        fig.birth_name, fig.courtesy_name, aliases_text,
-                        fig.birth_year, fig.death_year, fig.hometown,
-                        titles_text, fig.dynasty_or_period, merged_bio or None, fig_id,
+                        _clip(fig.birth_name, 145), _clip(fig.courtesy_name, 145), aliases_text,
+                        fig.birth_year, fig.death_year, _clip(fig.hometown, 195),
+                        titles_text, _clip(fig.dynasty_or_period, 195), merged_bio or None, fig_id,
                     ),
                 )
 
@@ -203,9 +210,13 @@ class DatabaseLoader:
             self.db.execute(
                 "insert into app.dynasties(name, start_year, end_year, founder, capital, founding_context, ending_context) "
                 "values (%s, %s, %s, %s, %s, %s, %s)",
-                (dyn.name, dyn.start_year, dyn.end_year, dyn.founder, dyn.capital, dyn.founding_context, dyn.ending_context),
+                (
+                    _clip(dyn.name, 145), dyn.start_year, dyn.end_year,
+                    _clip(dyn.founder, 145), _clip(dyn.capital, 145),
+                    dyn.founding_context, dyn.ending_context,
+                ),
             )
-            row = self.db.fetchone("select id from app.dynasties where name = %s", (dyn.name,))
+            row = self.db.fetchone("select id from app.dynasties where name = %s", (_clip(dyn.name, 145),))
             assert row is not None
             dyn_id = int(row[0])
         else:
@@ -217,7 +228,11 @@ class DatabaseLoader:
                     "founder = coalesce(founder, %s), capital = coalesce(capital, %s), "
                     "founding_context = coalesce(founding_context, %s), "
                     "ending_context = coalesce(ending_context, %s) where id = %s",
-                    (dyn.start_year, dyn.end_year, dyn.founder, dyn.capital, dyn.founding_context, dyn.ending_context, dyn_id),
+                    (
+                        dyn.start_year, dyn.end_year,
+                        _clip(dyn.founder, 145), _clip(dyn.capital, 145),
+                        dyn.founding_context, dyn.ending_context, dyn_id,
+                    ),
                 )
 
         for printed_page, file_page, quote in dyn.citations:
@@ -327,11 +342,11 @@ class DatabaseLoader:
                         "values (%s, 1, 'draft', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
                         "%s, %s, %s, %s, %s, %s, %s, %s, 'needs_review', %s, %s)",
                         (
-                            event_id, ev.title, ev.event_type, ev.summary, ev.content, ev.location_text,
+                            event_id, _clip(ev.title, 250), _clip(ev.event_type, 55), ev.summary, ev.content, ev.location_text,
                             ev.context, ev.root_cause, ev.direct_cause, ev.objectives, ev.forces,
                             ev.direct_result, ev.long_term_impact, ev.historical_significance, ev.historical_lessons,
                             ev.start_year, ev.start_month, ev.start_day, ev.end_year, ev.end_month, ev.end_day,
-                            ev.date_text, ev.date_certainty, 1 if has_conflict else 0, conflict_note,
+                            _clip(ev.date_text, 115), ev.date_certainty, bool(has_conflict), conflict_note,
                         ),
                     )
                     ver_row = self.db.fetchone(
@@ -376,8 +391,8 @@ class DatabaseLoader:
                         "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'needs_review') "
                         "on conflict do nothing",
                         (
-                            version_id, st.sequence_no, st.time_text, st.start_year, st.start_month, st.start_day,
-                            st.end_year, st.location, st.details, st.raw_excerpt, st.normalized_summary,
+                            version_id, st.sequence_no, _clip(st.time_text, 145), st.start_year, st.start_month, st.start_day,
+                            st.end_year, _clip(st.location, 250), st.details, st.raw_excerpt, st.normalized_summary,
                             ", ".join(st.participants) if st.participants else None,
                             st.key_actions, st.forces, st.stage_result,
                             source_id, st.printed_page, st.file_page,
