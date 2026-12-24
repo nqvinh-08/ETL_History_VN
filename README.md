@@ -14,14 +14,6 @@ Hệ thống tự động tiếp nhận nhiều tài liệu PDF từ `data/pdf/`
   pip install -r requirements.txt
   ```
 - **Cấu hình PostgreSQL trong `.env`:**
-  ```env
-  PGHOST=localhost
-  PGPORT=5432
-  PGDATABASE=su_viet
-  PGUSER=superset
-  PGPASSWORD=superset
-  DB_URL="host=localhost port=5432 user=superset password=superset dbname=su_viet"
-  ```
 
 ---
 
