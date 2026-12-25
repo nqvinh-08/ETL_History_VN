@@ -17,12 +17,19 @@ SECTION_HEADING_RE = re.compile(
     re.MULTILINE,
 )
 
-# Tên riêng tiếng Việt: 2 đến 4 âm tiết viết hoa chữ cái đầu
-VN_PROPER_NAME = r"[A-ZĐÂĂÊÔƠƯ][a-zàáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]+(?:\s+[A-ZĐÂĂÊÔƠƯ][a-zàáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]+){1,3}"
+# Tên riêng tiếng Việt: 2 đến 4 âm tiết viết hoa chữ cái đầu (hỗ trợ đầy đủ chữ hoa có dấu như Í, Á, Ơ, Ư...)
+VN_UPPER = r"A-ZĐÂĂÊÔƠƯÁÀẢÃẠẮẰẲẴẶẤẦẨẪẬÉÈẺẼẸẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰÝỲỶỸỴ"
+VN_LOWER = r"a-zàáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ"
+VN_PROPER_NAME = rf"[{VN_UPPER}][{VN_LOWER}]+(?:\s+[{VN_UPPER}][{VN_LOWER}]+){{1,3}}"
+
+TITLE_WORDS = (
+    r"Vua|Hoàng\s+đế|Thái\s+tổ|Thái\s+tông|Tướng\s+quân|Tướng|Đại\s+tướng|Chủ\s+tịch|"
+    r"Tiết\s+độ\s+sứ|Thứ\s+sử|Quốc\s+công|Đại\s+vương|Bà|Ông|Lãnh\s+tụ|Anh\s+hùng|Danh\s+tướng|Thái\s+sư|Thái\s+úy"
+)
+TITLE_PREFIX_RE = re.compile(rf"^({TITLE_WORDS})\s+", re.IGNORECASE)
 
 FIGURE_TITLE_RE = re.compile(
-    rf"\b(Vua|Hoàng\s+đế|Thái\s+tổ|Thái\s+tông|Tướng\s+quân|Tướng|Đại\s+tướng|Chủ\s+tịch|"
-    rf"Tiết\s+độ\s+sứ|Thứ\s+sử|Quốc\s+công|Đại\s+vương|Bà|Lãnh\s+tụ|Anh\s+hùng|Danh\s+tướng)\s+({VN_PROPER_NAME})\b"
+    rf"\b({TITLE_WORDS})\s+({VN_PROPER_NAME})\b"
 )
 FIGURE_ACTION_RE = re.compile(
     rf"\b({VN_PROPER_NAME})\s+(?:lên\s+ngôi|xưng\s+vương|xưng\s+đế|khởi\s+binh|khởi\s+nghĩa|"
@@ -177,11 +184,22 @@ def extract_figures_from_sentence(
     file_page: int,
     figures_map: Dict[str, ExtractedFigure],
 ) -> List[str]:
-    """Trích xuất và làm giàu hồ sơ nhân vật lịch sử trực tiếp từ câu nguồn."""
+    """Trích xuất và làm giàu hồ sơ nhân vật lịch sử trực tiếp từ câu nguồn (cô lập thuộc tính theo từng nhân vật)."""
     found_names: List[str] = []
 
-    def _register(name: str, title: Optional[str] = None) -> None:
-        norm = normalize_proper_name(name)
+    def _strip_title_prefix(raw_name: str, explicit_title: Optional[str]) -> Tuple[str, Optional[str]]:
+        norm = normalize_proper_name(raw_name)
+        t = explicit_title
+        m_pre = TITLE_PREFIX_RE.match(norm)
+        while m_pre:
+            if not t:
+                t = normalize_proper_name(m_pre.group(1))
+            norm = norm[m_pre.end() :].strip()
+            m_pre = TITLE_PREFIX_RE.match(norm)
+        return norm, t
+
+    def _register(raw_name: str, title: Optional[str], local_ctx: str) -> None:
+        norm, resolved_title = _strip_title_prefix(raw_name, title)
         if len(norm) < 4 or norm in NON_FIGURE_NAMES:
             return
         if norm not in found_names:
@@ -189,55 +207,69 @@ def extract_figures_from_sentence(
         if norm not in figures_map:
             figures_map[norm] = ExtractedFigure(name=norm)
         fig = figures_map[norm]
-        if title and title not in fig.titles_positions:
-            fig.titles_positions.append(title)
+        if resolved_title and resolved_title not in fig.titles_positions:
+            fig.titles_positions.append(resolved_title)
         if sent not in fig.biography_snippets and len(fig.biography_snippets) < 12:
             fig.biography_snippets.append(sent)
         if len(fig.citations) < 20:
             fig.citations.append((printed_page, file_page, sent[:400]))
 
-        # Thuộc tính tiểu sử nếu có trong cùng câu
+        # Chỉ trích xuất thuộc tính tiểu sử trong phạm vi local_ctx của chính nhân vật này
         if not fig.birth_name:
-            m = BIRTH_NAME_RE.search(sent)
+            m = BIRTH_NAME_RE.search(local_ctx)
             if m:
                 fig.birth_name = normalize_proper_name(m.group(1))
         if not fig.courtesy_name:
-            m = COURTESY_NAME_RE.search(sent)
+            m = COURTESY_NAME_RE.search(local_ctx)
             if m:
                 fig.courtesy_name = normalize_proper_name(m.group(1))
-        m_alias = ALIAS_RE.search(sent)
+        m_alias = ALIAS_RE.search(local_ctx)
         if m_alias:
             al = normalize_proper_name(m_alias.group(1))
             if al != norm and al not in fig.aliases:
                 fig.aliases.append(al)
 
-        m_life = LIFE_SPAN_RE.search(sent)
+        m_life = LIFE_SPAN_RE.search(local_ctx)
         if m_life:
             b, d = int(m_life.group(1)), int(m_life.group(2))
             if b < d <= 2025:
                 fig.birth_year = fig.birth_year or b
                 fig.death_year = fig.death_year or d
         if not fig.birth_year:
-            m_b = BIRTH_YEAR_RE.search(sent)
+            m_b = BIRTH_YEAR_RE.search(local_ctx)
             if m_b:
                 fig.birth_year = -int(m_b.group(1)) if m_b.group(2) else int(m_b.group(1))
         if not fig.death_year:
-            m_d = DEATH_YEAR_RE.search(sent)
+            m_d = DEATH_YEAR_RE.search(local_ctx)
             if m_d:
                 fig.death_year = -int(m_d.group(1)) if m_d.group(2) else int(m_d.group(1))
         if not fig.hometown:
-            m_h = HOMETOWN_RE.search(sent)
+            m_h = HOMETOWN_RE.search(local_ctx)
             if m_h:
                 fig.hometown = normalize_proper_name(m_h.group(1))
 
-        m_dyn = DYNASTY_RE.search(sent)
+        m_dyn = DYNASTY_RE.search(local_ctx)
         if m_dyn and not fig.dynasty_or_period:
             fig.dynasty_or_period = normalize_proper_name(m_dyn.group(1))
 
+    # Gom các vị trí xuất hiện nhân vật trong câu để chia local_ctx, tránh gán nhầm thuộc tính sang người khác
+    mentions: List[Tuple[int, int, str, Optional[str]]] = []
+    covered_spans: List[Tuple[int, int]] = []
     for m in FIGURE_TITLE_RE.finditer(sent):
-        _register(m.group(2), title=normalize_proper_name(m.group(1)))
+        mentions.append((m.start(), m.end(), m.group(2), normalize_proper_name(m.group(1))))
+        covered_spans.append((m.start(), m.end()))
+
     for m in FIGURE_ACTION_RE.finditer(sent):
-        _register(m.group(1))
+        s_pos, e_pos = m.start(1), m.end(1)
+        if any(cs <= s_pos < ce or cs < e_pos <= ce for cs, ce in covered_spans):
+            continue
+        mentions.append((s_pos, e_pos, m.group(1), None))
+
+    mentions.sort(key=lambda x: x[0])
+    for idx, (s_pos, _e_pos, raw_name, title) in enumerate(mentions):
+        next_start = mentions[idx + 1][0] if idx + 1 < len(mentions) else len(sent)
+        local_ctx = sent[s_pos:next_start]
+        _register(raw_name, title=title, local_ctx=local_ctx)
 
     return found_names
 

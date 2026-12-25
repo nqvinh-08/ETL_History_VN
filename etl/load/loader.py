@@ -4,7 +4,7 @@ import json
 from typing import Dict, Tuple
 
 from etl.db import DatabaseClient
-from etl.transform.classifier import TransformedBundle
+from etl.transform.classifier import TransformedBundle, classify_event_match
 from etl.transform.ie_extractor import ExtractedDynasty, ExtractedFigure, ExtractedPlace
 from etl.validate import ValidationReport
 
@@ -76,23 +76,82 @@ class DatabaseLoader:
             ),
         )
 
-    def _upsert_source(self, bundle: TransformedBundle) -> int:
+    def _upsert_source(self, bundle: TransformedBundle) -> Tuple[int, bool]:
+        """Tạo hoặc cập nhật nguồn theo file_path/file_hash (không gộp 2 PDF khác nhau trùng title)."""
         meta = bundle.document.metadata
+        existing_doc = self.db.fetchone(
+            "select source_id from raw.pdf_documents where file_hash = %s or file_path = %s limit 1",
+            (meta.file_hash, meta.file_path),
+        )
+        if existing_doc is not None and existing_doc[0] is not None:
+            source_id = int(existing_doc[0])
+            self.db.execute(
+                "update app.sources set title = %s, "
+                "authors = coalesce(authors, %s), publisher = coalesce(publisher, %s), "
+                "edition = coalesce(edition, %s), published_year = coalesce(published_year, %s), "
+                "url = coalesce(url, %s), file_hash = %s, processing_status = 'completed' "
+                "where id = %s",
+                (meta.title, meta.authors, meta.publisher, meta.edition, meta.published_year, meta.url, meta.file_hash, source_id),
+            )
+            return source_id, True
+
+        existing_src = self.db.fetchone("select id from app.sources where file_hash = %s", (meta.file_hash,))
+        if existing_src is not None:
+            return int(existing_src[0]), True
+
         self.db.execute(
             "insert into app.sources(title, authors, publisher, edition, published_year, url, file_hash, processing_status) "
-            "values (%s, %s, %s, %s, %s, %s, %s, 'completed') "
-            "on conflict (title) do update set "
-            "authors = coalesce(app.sources.authors, excluded.authors), "
-            "publisher = coalesce(app.sources.publisher, excluded.publisher), "
-            "edition = coalesce(app.sources.edition, excluded.edition), "
-            "published_year = coalesce(app.sources.published_year, excluded.published_year), "
-            "url = coalesce(app.sources.url, excluded.url), "
-            "file_hash = excluded.file_hash, processing_status = 'completed'",
+            "values (%s, %s, %s, %s, %s, %s, %s, 'completed')",
             (meta.title, meta.authors, meta.publisher, meta.edition, meta.published_year, meta.url, meta.file_hash),
         )
-        row = self.db.fetchone("select id from app.sources where title = %s", (meta.title,))
+        row = self.db.fetchone("select id from app.sources where file_hash = %s", (meta.file_hash,))
         assert row is not None
-        return int(row[0])
+        return int(row[0]), False
+
+    def _cleanup_stale_source_data(self, source_id: int) -> None:
+        """Dọn dữ liệu chưa verified của source_id khi nạp lại file đã sửa; giữ nguyên mọi bản ghi verified."""
+        self.db.execute(
+            "delete from app.event_timelines where source_id = %s and coalesce(verification_status, 'needs_review') != 'verified'",
+            (source_id,),
+        )
+        self.db.execute(
+            "delete from app.event_version_sources where source_id = %s and verified = false",
+            (source_id,),
+        )
+        self.db.execute(
+            "delete from app.figure_sources where source_id = %s and coalesce(verification_status, 'needs_review') != 'verified'",
+            (source_id,),
+        )
+        self.db.execute(
+            "delete from app.dynasty_sources where source_id = %s and coalesce(verification_status, 'needs_review') != 'verified'",
+            (source_id,),
+        )
+        self.db.execute(
+            "delete from app.place_sources where source_id = %s and coalesce(verification_status, 'needs_review') != 'verified'",
+            (source_id,),
+        )
+        self.db.execute(
+            "delete from app.event_versions where status = 'draft' and coalesce(verification_status, 'needs_review') != 'verified' "
+            "and id not in (select event_version_id from app.event_version_sources)"
+        )
+        self.db.execute(
+            "delete from app.events where id not in (select event_id from app.event_versions)"
+        )
+        self.db.execute(
+            "delete from app.figures where coalesce(verification_status, 'needs_review') != 'verified' "
+            "and id not in (select figure_id from app.figure_sources) "
+            "and id not in (select figure_id from app.event_version_figures)"
+        )
+        self.db.execute(
+            "delete from app.dynasties where coalesce(verification_status, 'needs_review') != 'verified' "
+            "and id not in (select dynasty_id from app.dynasty_sources) "
+            "and id not in (select dynasty_id from app.event_version_dynasties)"
+        )
+        self.db.execute(
+            "delete from app.places where coalesce(verification_status, 'needs_review') != 'verified' "
+            "and id not in (select place_id from app.place_sources) "
+            "and id not in (select place_id from app.event_version_places)"
+        )
 
     def _upsert_pdf_document(self, bundle: TransformedBundle, source_id: int) -> int:
         doc = bundle.document
@@ -285,7 +344,9 @@ class DatabaseLoader:
         skipped_count = bundle.records_skipped + report.rejected_count
 
         with self.db.transaction():
-            source_id = self._upsert_source(bundle)
+            source_id, is_reload = self._upsert_source(bundle)
+            if is_reload:
+                self._cleanup_stale_source_data(source_id)
             doc_id = self._upsert_pdf_document(bundle, source_id)
 
             self.db.execute("delete from raw.document_pages where document_id = %s", (doc_id,))
@@ -302,6 +363,72 @@ class DatabaseLoader:
             plc_ids_by_name: Dict[str, int] = {p.name: self._upsert_place(p, source_id) for p in bundle.places}
 
             for ev in report.valid_events:
+                target_code = ev.event_code
+                has_conflict = bool(ev.uncertain_match_note)
+                conflict_note = ev.uncertain_match_note
+
+                # Kiểm tra sự kiện cùng start_year đã có trong CSDL để gộp hoặc đưa vào chờ duyệt
+                existing_same_year = self.db.fetchall(
+                    "select e.code, v.id, v.title, v.event_type "
+                    "from app.event_versions v join app.events e on e.id = v.event_id "
+                    "where v.start_year = %s",
+                    (ev.start_year,),
+                )
+                uncertain_target: tuple[str, str, int | None] | None = None
+                for ex_code, ex_vid, ex_title, ex_type in existing_same_year:
+                    if ex_code == target_code:
+                        break
+                    ex_places = {
+                        r[0] for r in self.db.fetchall(
+                            "select p.source_name from app.event_version_places evp "
+                            "join app.places p on p.id = evp.place_id where evp.event_version_id = %s",
+                            (ex_vid,),
+                        )
+                    }
+                    ex_figures = {
+                        r[0] for r in self.db.fetchall(
+                            "select f.name from app.event_version_figures evf "
+                            "join app.figures f on f.id = evf.figure_id where evf.event_version_id = %s",
+                            (ex_vid,),
+                        )
+                    }
+                    match_kind = classify_event_match(
+                        str(ex_title or ""), str(ex_type or ""), ex_places, ex_figures,
+                        ev.title, ev.event_type, ev.place_names, ev.figure_names,
+                    )
+                    if match_kind == "merge":
+                        target_code = str(ex_code)
+                        uncertain_target = None
+                        break
+                    if match_kind == "uncertain" and uncertain_target is None:
+                        src_row = self.db.fetchone(
+                            "select source_id from app.event_version_sources where event_version_id = %s limit 1",
+                            (ex_vid,),
+                        )
+                        uncertain_target = (str(ex_code), str(ex_title or ""), int(src_row[0]) if src_row else None)
+
+                if uncertain_target is not None:
+                    ex_code, ex_title, ex_src_id = uncertain_target
+                    has_conflict = True
+                    conflict_note = f"Nghi ngờ trùng sự kiện cùng năm với '{ex_title}' ({ex_code}); cần duyệt gộp."
+                    self._record_conflict(
+                        "event", target_code, "possible_duplicate",
+                        ex_title, ev.title,
+                        ex_src_id, source_id,
+                        ev.citations[0].printed_page if ev.citations else None,
+                        ev.citations[0].file_page if ev.citations else None,
+                        conflict_note,
+                    )
+                elif ev.uncertain_match_note:
+                    self._record_conflict(
+                        "event", target_code, "possible_duplicate",
+                        ev.uncertain_match_note, ev.title,
+                        None, source_id,
+                        ev.citations[0].printed_page if ev.citations else None,
+                        ev.citations[0].file_page if ev.citations else None,
+                        ev.uncertain_match_note,
+                    )
+
                 # Kiểm tra mâu thuẫn niên đại nếu cùng tiêu đề nhưng khác start_year từ nguồn khác
                 conflict_row = self.db.fetchone(
                     "select v.start_year, s.source_id from app.event_versions v "
@@ -309,12 +436,11 @@ class DatabaseLoader:
                     "where lower(v.title) = lower(%s) and v.start_year != %s limit 1",
                     (ev.title, ev.start_year),
                 )
-                has_conflict = conflict_row is not None
-                conflict_note = None
                 if conflict_row is not None:
+                    has_conflict = True
                     conflict_note = f"Mâu thuẫn năm ({conflict_row[0]} vs {ev.start_year}) giữa các tài liệu."
                     self._record_conflict(
-                        "event", ev.event_code, "start_year",
+                        "event", target_code, "start_year",
                         str(conflict_row[0]), str(ev.start_year),
                         conflict_row[1], source_id,
                         ev.citations[0].printed_page if ev.citations else None,
@@ -322,8 +448,8 @@ class DatabaseLoader:
                         conflict_note,
                     )
 
-                self.db.execute("insert into app.events(code) values (%s) on conflict (code) do nothing", (ev.event_code,))
-                ev_row = self.db.fetchone("select id from app.events where code = %s", (ev.event_code,))
+                self.db.execute("insert into app.events(code) values (%s) on conflict (code) do nothing", (target_code,))
+                ev_row = self.db.fetchone("select id from app.events where code = %s", (target_code,))
                 assert ev_row is not None
                 event_id = int(ev_row[0])
 
@@ -424,11 +550,10 @@ class DatabaseLoader:
                         )
 
                 for cit in ev.citations:
-                    printed = cit.printed_page if cit.printed_page is not None else cit.file_page
                     self.db.execute(
                         "insert into app.event_version_sources(event_version_id, source_id, printed_page, file_page, verified) "
                         "values (%s, %s, %s, %s, false) on conflict do nothing",
-                        (version_id, source_id, printed, cit.file_page),
+                        (version_id, source_id, cit.printed_page, cit.file_page),
                     )
 
                 loaded_count += 1

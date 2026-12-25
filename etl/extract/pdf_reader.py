@@ -79,24 +79,34 @@ def _extract_pdftotext_pages(file_path: Path) -> List[str]:
     return pages
 
 
-def _ocr_pdf_pages(file_path: Path) -> List[str]:
-    """Fallback OCR bằng pdftoppm + tesseract cho PDF dạng ảnh scan (nếu máy có cài tesseract)."""
+def _ocr_single_page(file_path: Path, page_num: int) -> str:
+    """OCR một trang cụ thể của PDF bằng pdftoppm + tesseract."""
     import shutil
     import tempfile
     if not shutil.which("pdftoppm") or not shutil.which("tesseract"):
-        return []
+        return ""
     with tempfile.TemporaryDirectory() as tmpdir:
-        prefix = Path(tmpdir) / "page"
-        subprocess.run(["pdftoppm", "-png", "-r", "200", str(file_path), str(prefix)], check=False, timeout=180)
-        images = sorted(Path(tmpdir).glob("page-*.png"))
-        ocr_pages: List[str] = []
-        for img in images:
-            res = subprocess.run(
-                ["tesseract", str(img), "stdout", "-l", "vie+eng"],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
-            )
-            ocr_pages.append(unicodedata.normalize("NFC", res.stdout or ""))
-        return ocr_pages
+        prefix = Path(tmpdir) / f"page_{page_num}"
+        subprocess.run(
+            ["pdftoppm", "-png", "-r", "200", "-f", str(page_num), "-l", str(page_num), "-singlefile", str(file_path), str(prefix)],
+            check=False,
+            timeout=90,
+        )
+        img = Path(f"{prefix}.png")
+        if not img.exists():
+            return ""
+        res = subprocess.run(
+            ["tesseract", str(img), "stdout", "-l", "vie+eng"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+        )
+        return unicodedata.normalize("NFC", res.stdout or "")
+
+
+def _ocr_pdf_pages(file_path: Path, page_count: int = 0) -> List[str]:
+    """Fallback OCR từng trang bằng pdftoppm + tesseract cho PDF dạng ảnh scan."""
+    if page_count <= 0:
+        return []
+    return [_ocr_single_page(file_path, p) for p in range(1, page_count + 1)]
 
 
 def _extract_year(text: Optional[str]) -> Optional[int]:
@@ -131,14 +141,17 @@ def read_document_raw(
         info = _parse_pdfinfo(file_path)
         raw_pages = _extract_pdftotext_pages(file_path)
         page_count = int(info.get("Pages", len(raw_pages) or 0))
+        if page_count > len(raw_pages):
+            raw_pages.extend([""] * (page_count - len(raw_pages)))
+        for idx in range(len(raw_pages)):
+            if not raw_pages[idx].strip():
+                ocr_text = _ocr_single_page(file_path, idx + 1)
+                if ocr_text.strip():
+                    raw_pages[idx] = ocr_text
         if not raw_pages or all(not p.strip() for p in raw_pages):
-            ocr_pages = _ocr_pdf_pages(file_path)
-            if ocr_pages and any(p.strip() for p in ocr_pages):
-                raw_pages = ocr_pages
-            else:
-                raise PDFExtractionError(
-                    f"PDF không chứa văn bản trích xuất được (file rỗng hoặc scan ảnh nhưng thiếu tesseract OCR): {file_path.name}"
-                )
+            raise PDFExtractionError(
+                f"PDF không chứa văn bản trích xuất được (file rỗng hoặc scan ảnh nhưng thiếu tesseract OCR): {file_path.name}"
+            )
         raw_title = (info.get("Title") or "").strip()
         title = str(override.get("title") or (raw_title if raw_title and raw_title.lower() != "untitled" else _humanize_filename(file_path.stem)))
         authors = override.get("authors") or (info.get("Author") or "").strip() or None

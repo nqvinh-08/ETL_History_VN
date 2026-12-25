@@ -8,17 +8,32 @@ from etl.extract.base import DocumentAdapter, DocumentMetadata, ExtractedPage, E
 
 PAGE_NUM_RE = re.compile(r"^(?:Trang\s*)?(\d{1,4})(?:\s*/\s*\d{1,4})?$", re.IGNORECASE)
 FOOTNOTE_RE = re.compile(r"^(?:\[\d+\]|\d{1,2}[.,)])\s+.*(?:Sđd|Sdd|Nxb|NXB|tr\.|trang\s+\d|ibid)", re.IGNORECASE)
-TABLE_COL_SPLIT_RE = re.compile(r"\s{2,}|\t+|\s*\|\s*")
+TABLE_COL_SPLIT_RE = re.compile(r"\s{3,}|\t+|\s*\|\s*")
+
+
+def _split_table_cols(line: str) -> List[str]:
+    """Tách cột bảng biểu; tránh coi văn xuôi có khoảng trắng đôi là bảng."""
+    s = line.strip()
+    if not s:
+        return []
+    cols = [c.strip() for c in TABLE_COL_SPLIT_RE.split(s) if c.strip()]
+    if len(cols) < 2:
+        return []
+    if "\t" not in s and "|" not in s:
+        # Nếu chỉ tách bằng khoảng trắng (>=3 spaces), yêu cầu >= 3 cột hoặc có ít nhất 1 ô ngắn (<= 35 ký tự)
+        if len(cols) == 2 and all(len(c) > 35 for c in cols):
+            return []
+    return cols
 
 
 def detect_tables_in_lines(lines: List[str], file_page: int) -> Tuple[List[ExtractedTable], set[int]]:
-    """Phát hiện các khối bảng biểu (cách nhau bởi >=2 khoảng trắng, tab, hoặc dấu |) trên 1 trang."""
+    """Phát hiện các khối bảng biểu (cách nhau bởi >=3 khoảng trắng, tab, hoặc dấu |) trên 1 trang."""
     tables: List[ExtractedTable] = []
     consumed_indices: set[int] = set()
 
     i = 0
     while i < len(lines):
-        cols = [c.strip() for c in TABLE_COL_SPLIT_RE.split(lines[i].strip()) if c.strip()]
+        cols = _split_table_cols(lines[i])
         if len(cols) >= 2:
             block_indices = [i]
             block_rows = [cols]
@@ -27,7 +42,7 @@ def detect_tables_in_lines(lines: List[str], file_page: int) -> Tuple[List[Extra
                 nxt = lines[j].strip()
                 if not nxt:
                     break
-                nxt_cols = [c.strip() for c in TABLE_COL_SPLIT_RE.split(nxt) if c.strip()]
+                nxt_cols = _split_table_cols(nxt)
                 if len(nxt_cols) >= 2:
                     block_indices.append(j)
                     block_rows.append(nxt_cols)
@@ -73,9 +88,9 @@ def _detect_running_headers(raw_pages: List[str]) -> set[str]:
 
 
 def _extract_printed_page(lines: List[str], fallback_page: int) -> Tuple[Optional[int], Optional[str], List[str]]:
-    """Tách số trang in ở đầu hoặc cuối trang nếu có, trả về (printed_page, label, remaining_lines)."""
+    """Tách số trang in ở đầu hoặc cuối trang nếu có; trả về None nếu trang không có số trang in."""
     if not lines:
-        return fallback_page, str(fallback_page), lines
+        return None, None, lines
 
     for idx in (-1, 0):
         candidate = lines[idx].strip()
@@ -85,7 +100,7 @@ def _extract_printed_page(lines: List[str], fallback_page: int) -> Tuple[Optiona
             if 1 <= num <= 5000:
                 rem = lines[:-1] if idx == -1 else lines[1:]
                 return num, candidate, rem
-    return fallback_page, str(fallback_page), lines
+    return None, None, lines
 
 
 def _split_footnotes(lines: List[str]) -> Tuple[List[str], List[str]]:
@@ -152,7 +167,7 @@ class TabularTimelineAdapter(DocumentAdapter):
                 if not s:
                     continue
                 total_lines += 1
-                cols = [c.strip() for c in TABLE_COL_SPLIT_RE.split(s) if c.strip()]
+                cols = _split_table_cols(s)
                 if len(cols) >= 2:
                     tabular_lines += 1
         if total_lines == 0:
