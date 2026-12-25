@@ -10,14 +10,212 @@
     ]
   },
   "pages": [
-    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 25, "printed_page": null, "events": ["BẢNG CHỬVIẾT TẮT"], "figures": [null], "places": [null], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 120, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 300, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 660, "printed_page": null, "events": [], "figures": [], "places": [], "notes": "Trang cuối/mục lục tham khảo"},
+    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 25, "printed_page": 23, "events": [null], "figures": [null], "places": [null], "notes": ""},
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-1.pdf",
+      "file_page": 120,
+      "printed_page": 118,
+      "events": [
+        {
+          "name": "Quá trình tan rã của quan hệ cộng đồng nguyên thủy",
+          "period": "Thời kỳ Phùng Nguyên đến Đông Sơn",
+          "description": "Quan hệ cộng đồng nguyên thủy dần tan rã, xã hội bắt đầu xuất hiện sự phân hóa giàu nghèo và phân chia tầng lớp. Tầng lớp thống trị chiếm đoạt một phần sản phẩm và tài sản chung của công xã, tập trung trong tay nhiều của cải và quyền lực."
+        },
+        {
+          "name": "Sự hình thành tầng lớp thống trị trong xã hội Văn Lang",
+          "period": "Thời đại các vua Hùng",
+          "description": "Tầng lớp quý tộc và thống trị dần hình thành, bao gồm các già làng, Pô chiềng, Bồ chính, tộc trưởng, tù trưởng, Lạc hầu và Lạc tướng. Họ nắm giữ quyền lực, quản lý cộng đồng và giải quyết các mâu thuẫn trong xã hội."
+        },
+        {
+          "name": "Sự ra đời của Nhà nước Văn Lang",
+          "period": "Cuối thời kỳ Hùng Vương",
+          "description": "Sự phân hóa xã hội, sự xuất hiện của tầng lớp thống trị và nhu cầu quản lý cộng đồng, giải quyết mâu thuẫn giữa các bộ lạc đã tạo điều kiện cho sự hình thành nhà nước sơ khai đầu tiên của cộng đồng Lạc Việt – Nhà nước Văn Lang, đứng đầu là Hùng Vương."
+        },
+        {
+          "name": "Xung đột giữa các bộ lạc thời Hùng Vương",
+          "period": "Cuối thời kỳ Hùng Vương",
+          "description": "Trong quá trình khai phá đất đai tại khu vực sông Hồng, sông Mã, sông Cả và khai thác tài nguyên thiên nhiên từ rừng núi, sông, biển, các bộ lạc phát sinh mâu thuẫn về lợi ích. Những mâu thuẫn đôi khi dẫn đến xung đột vũ trang và chiến tranh."
+        },
+        {
+          "name": "Hoạt động tổ chức và chỉ huy chống xâm lược của các thủ lĩnh bộ lạc",
+          "period": "Cuối thời kỳ Hùng Vương",
+          "description": "Tầng lớp thống trị gồm tù trưởng, Lạc hầu và Lạc tướng đảm nhiệm vai trò chỉ huy, huy động các thành viên trong bộ lạc và liên minh bộ lạc để chống xâm lược, bảo vệ lợi ích cộng đồng. Người đứng đầu là Hùng Vương."
+        },
+        {
+          "name": "Các cuộc chiến đấu chống giặc theo truyền thuyết dân gian",
+          "period": "Thời đại Hùng Vương",
+          "description": "Truyền thuyết dân gian phản ánh nhiều cuộc chiến đấu ác liệt chống các loại giặc được gọi là giặc Man, giặc Hồ Xương, giặc Hồ Tôn và giặc Mũi đỏ."
+        }
+      ],
+      "figures": [
+        {
+          "name": "Hùng Vương",
+          "role": "Thủ lĩnh cao nhất, người đứng đầu Nhà nước Văn Lang",
+          "description": "Đứng đầu tầng lớp thống trị, giữ vai trò chỉ huy và huy động các bộ lạc, liên minh bộ lạc để bảo vệ cộng đồng."
+        },
+        {
+          "name": "Lạc hầu",
+          "role": "Thủ lĩnh và người cai quản các bộ lạc",
+          "description": "Thuộc tầng lớp thống trị, tham gia quản lý các bộ lạc và tổ chức hoạt động bảo vệ cộng đồng."
+        },
+        {
+          "name": "Lạc tướng",
+          "role": "Thủ lĩnh và người cai quản các bộ lạc",
+          "description": "Giữ vai trò quản lý, chỉ huy và huy động lực lượng các bộ lạc khi xảy ra xung đột hoặc chiến tranh."
+        },
+        {
+          "name": "Tù trưởng",
+          "role": "Người đứng đầu bộ lạc",
+          "description": "Là người có quyền lực trong cộng đồng bộ lạc, tham gia quản lý xã hội và chỉ huy các thành viên bảo vệ lợi ích cộng đồng."
+        },
+        {
+          "name": "Tộc trưởng",
+          "role": "Người đứng đầu dòng họ",
+          "description": "Giữ vai trò quản lý và điều hành các hoạt động trong dòng họ."
+        },
+        {
+          "name": "Già làng",
+          "role": "Người đứng đầu làng xã hoặc bản",
+          "description": "Thuộc tầng lớp có quyền lực trong cộng đồng, tham gia quản lý xã hội và giải quyết các mâu thuẫn nội bộ."
+        },
+        {
+          "name": "Pô chiềng",
+          "role": "Người đứng đầu làng xã hoặc bản",
+          "description": "Một chức danh thủ lĩnh cộng đồng được đề cập trong đoạn tư liệu."
+        },
+        {
+          "name": "Bồ chính",
+          "role": "Người đứng đầu làng xã hoặc bản",
+          "description": "Một chức danh quản lý cộng đồng được đề cập trong đoạn tư liệu."
+        },
+        {
+          "name": "Mai An Tiêm",
+          "role": "Nhân vật trong truyền thuyết dân gian",
+          "description": "Được nhắc đến thông qua truyện Mai An Tiêm trong phần nói về thân phận nô tỳ."
+        }
+      ],
+      "places": [
+        {
+          "name": "Phùng Nguyên",
+          "description": "Thời kỳ văn hóa khảo cổ được đề cập là giai đoạn bắt đầu quá trình tan rã của quan hệ cộng đồng nguyên thủy."
+        },
+        {
+          "name": "Đông Sơn",
+          "description": "Thời kỳ văn hóa khảo cổ đánh dấu giai đoạn phát triển và tiếp diễn của quá trình phân hóa xã hội thời đại các vua Hùng."
+        },
+        {
+          "name": "Sông Hồng",
+          "description": "Khu vực các bộ lạc tiến hành khai phá đất đai và khai thác nguồn lợi tự nhiên."
+        },
+        {
+          "name": "Sông Mã",
+          "description": "Khu vực khai phá đất đai và sinh sống của các cộng đồng bộ lạc thời kỳ cổ đại."
+        },
+        {
+          "name": "Sông Cả",
+          "description": "Khu vực được đề cập trong quá trình khai phá đất đai và khai thác tài nguyên thiên nhiên."
+        },
+        {
+          "name": "Rừng núi",
+          "description": "Nguồn cung cấp tài nguyên thiên nhiên được các cộng đồng bộ lạc khai thác."
+        },
+        {
+          "name": "Biển",
+          "description": "Một trong những khu vực cung cấp nguồn lợi thiên nhiên cho các cộng đồng bộ lạc."
+        }
+      ],
+      "notes": "Đoạn tư liệu phản ánh quá trình tan rã của chế độ cộng đồng nguyên thủy, sự phân hóa xã hội, sự hình thành tầng lớp thống trị và điều kiện ra đời Nhà nước Văn Lang. Nội dung cũng đề cập đến xung đột giữa các bộ lạc và vai trò của các thủ lĩnh trong việc tổ chức bảo vệ cộng đồng. Mai An Tiêm chỉ được nhắc đến qua ví dụ về truyền thuyết nô tỳ, không phải nhân vật trực tiếp tham gia các sự kiện chính trong đoạn trích."
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-1.pdf",
+      "file_page": 300,
+      "printed_page": 298,
+      "events": [
+        {
+          "name": "Lưu Diên Hựu tăng thuế tại Giao Châu",
+          "period": "Khoảng năm 687",
+          "year": 687,
+          "description": "Lưu Diên Hựu khi giữ chức Đô hộ Giao Châu đã ra lệnh thu toàn bộ số thuế khóa của Lĩnh Nam, thay vì chỉ thu một nửa như quy định trước đó, khiến gánh nặng thuế khóa của nhân dân tăng lên."
+        },
+        {
+          "name": "Chính sách bóc lột thuế khóa dưới thời nhà Đường",
+          "period": "Thế kỷ VIII - IX",
+          "description": "Dưới sự thống trị của nhà Đường, nhân dân Giao Châu phải chịu các khoản tô thuế nặng nề và nhiều khoản phụ thu. Chính sách bóc lột hà khắc làm đời sống nhân dân thêm khó khăn."
+        },
+        {
+          "name": "Lý Trác tăng cường bóc lột nhân dân Giao Châu",
+          "period": "853 - 856",
+          "start_year": 853,
+          "end_year": 856,
+          "description": "Lý Trác giữ chức An Nam Đô hộ phủ trong khoảng năm Đại Trung thứ 7 đến thứ 10 (853 - 856). Theo Cựu Đường thư, ông ta tham lam, nhận hối lộ và áp đặt các khoản thuế khóa tàn bạo đối với nhân dân."
+        },
+        {
+          "name": "Các cuộc chiến tranh và xâm chiếm Giao Châu",
+          "period": "Thế kỷ VI - X",
+          "description": "Giao Châu thường xuyên phải đối mặt với các cuộc xâm chiếm và cướp bóc từ Chiêm Thành, Chân Lạp và Nam Chiếu. Chiến tranh liên miên gây thiệt hại về người và tài sản, góp phần làm nền kinh tế Giao Châu bị tàn phá."
+        },
+        {
+          "name": "Sự phát triển của nghề thủ công ở Giao Châu",
+          "period": "Thế kỷ VII - X",
+          "description": "Trong khi nông nghiệp bị kìm hãm, một số ngành thủ công nghiệp vẫn có bước phát triển. Các nghề rèn sắt, đúc đồng, sản xuất gạch ngói và đồ gốm sứ được mở rộng."
+        },
+        {
+          "name": "Sự bảo lưu truyền thống gốm Đông Sơn",
+          "period": "Thế kỷ VII - X",
+          "description": "Theo kết quả nghiên cứu khảo cổ học, truyền thống sản xuất gốm thô Đông Sơn vẫn được bảo lưu trong các sản phẩm đồ gốm đất nung. Những phát hiện về lò nung gốm cung cấp thông tin về quy trình và hoạt động sản xuất gốm thời kỳ này."
+        }
+      ],
+      "figures": [
+        {
+          "name": "Lưu Diên Hựu",
+          "role": "Đô hộ Giao Châu",
+          "period": "Khoảng năm 687",
+          "description": "Quan cai trị của chính quyền nhà Đường tại Giao Châu. Khi nhậm chức, ông đã ra lệnh thu toàn bộ thuế khóa của Lĩnh Nam thay vì chỉ thu một nửa như quy định trước đó."
+        },
+        {
+          "name": "Lý Trác",
+          "role": "An Nam Đô hộ phủ",
+          "period": "853 - 856",
+          "description": "Quan cai trị Giao Châu dưới thời nhà Đường. Theo Cựu Đường thư, ông nổi tiếng tham lam, nhận hối lộ và thực hiện chính sách thu thuế tàn bạo đối với nhân dân."
+        }
+      ],
+      "places": [
+        {
+          "name": "Giao Châu",
+          "description": "Địa bàn chịu sự cai trị của chính quyền phong kiến phương Bắc. Trong các thế kỷ VI - X, khu vực này chịu ảnh hưởng nặng nề của chiến tranh, bóc lột thuế khóa và thiên tai."
+        },
+        {
+          "name": "Lĩnh Nam",
+          "description": "Khu vực được nhắc đến trong chính sách thu thuế của Lưu Diên Hựu vào khoảng năm 687."
+        },
+        {
+          "name": "Chiêm Thành",
+          "description": "Một quốc gia được nhắc đến trong các cuộc xâm chiếm và cướp bóc Giao Châu thời kỳ thế kỷ VI - X."
+        },
+        {
+          "name": "Chân Lạp",
+          "description": "Một quốc gia được nhắc đến trong các cuộc xâm chiếm và cướp bóc Giao Châu thời kỳ thế kỷ VI - X."
+        },
+        {
+          "name": "Nam Chiếu",
+          "description": "Một thế lực ở khu vực phía Tây Nam, thường xuyên tiến hành các cuộc xâm chiếm và cướp bóc Giao Châu theo nội dung tư liệu."
+        }
+      ],
+      "notes": "Tư liệu phản ánh tình hình kinh tế, xã hội Giao Châu từ thế kỷ VI đến thế kỷ X dưới ách đô hộ phong kiến phương Bắc. Nhân dân phải chịu tô thuế nặng nề, lao dịch, chiến tranh và thiên tai. Nông nghiệp bị kìm hãm, trong khi một số ngành thủ công nghiệp như rèn sắt, đúc đồng, làm gạch ngói và sản xuất gốm vẫn phát triển. Nguồn tư liệu được trích dẫn gồm Cựu Đường thư, quyển 182, phần Cao Biền liệt truyện và quyển 190, phần Văn Uyển, Thượng."
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-1.pdf",
+      "file_page": 660,
+      "printed_page": null,
+      "events": [],
+      "figures": [],
+      "places": [],
+      "notes": "Trang tài liệu tham khảo, liệt kê các công trình nghiên cứu về lịch sử, quân sự, xã hội, văn hóa và tư tưởng Việt Nam. Các tài liệu tiêu biểu gồm: (1) Viện Lịch sử quân sự Việt Nam, Làng xã Việt Nam trong kháng chiến chống ngoại xâm (từ thế kỷ X đến cuối thế kỷ XIX), NXB Quân đội nhân dân, 2006; (2) Viện Lịch sử quân sự Việt Nam, Lịch sử quân sự Việt Nam: Đấu tranh giành độc lập tự chủ (từ năm 179 TCN đến năm 938), NXB Chính trị Quốc gia, 2001; (3) Viện Sử học, Biên niên lịch sử cổ trung đại Việt Nam (từ đầu đến giữa thế kỷ XIX), NXB Khoa học xã hội, 1987; (4) Viện Sử học, Đô thị cổ Việt Nam, NXB Khoa học xã hội, 1989; (5) Viện Sử học, Nông thôn Việt Nam trong lịch sử, tập I và II, NXB Khoa học xã hội, 1977-1978; (6) Viện Sử học, Việt Nam những sự kiện lịch sử (Từ khởi thủy đến 1858), NXB Giáo dục, 2001; (7) Viện Triết học, Mấy vấn đề Phật giáo và lịch sử tư tưởng Việt Nam, NXB Khoa học xã hội, 1986; (8) Viện Văn học, Tuyển tập văn học dân gian Việt Nam, tập I, NXB Giáo dục, 2008; (9) Viện Văn học, Thơ văn Lý - Trần, tập III, NXB Khoa học xã hội, 1978; (10) Việt điện u linh - Nam ông mộng lục - Truyền kỳ mạn lục, NXB Văn học, 2008; (11) Việt sử lược, Trần Quốc Vượng dịch và chú giải, NXB Văn - Sử - Địa, 1960 (năm xuất bản trong bản PDF có dấu hỏi). Đây là danh mục tài liệu tham khảo, không chứa sự kiện lịch sử trực tiếp cần trích xuất."
+    },
     {
       "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
       "file_page": 25,
-      "printed_page": null,
+      "printed_page": 26,
       "events": [
         {
           "name": "Cao Biền được bổ nhiệm Hữu Kim Ngô đại tướng quân",
@@ -264,19 +462,623 @@
       ],
       "notes": "Nội dung trích xuất từ trang PDF 60 của Lịch sử Việt Nam tập 2. Trang mô tả kiến trúc và quy mô ba vòng thành Cổ Loa, hệ thống hào nước liên thông với sông Hoàng, Đầm Cả và cuộc khai quật khảo cổ năm 2005. Cuộc khai quật phát hiện ba lớp văn hóa thuộc các giai đoạn Cổ Loa, thời Trần và từ thời Lê đến hiện đại. Dấu tích lò đúc đồng và các hiện vật được cho là có khả năng liên quan đến việc đúc mũi tên đồng ba cạnh. Tài liệu còn ghi nhận các huyền tích liên quan đến Ngô Quyền và bà họ Đỗ. Không xác định được năm xây dựng thành từ đoạn văn này. printed_page không được cung cấp. Các thông tin về huyền tích và niên đại cần được đối chiếu thêm với nguồn khảo cổ và sử học."
     },
-    {"file_name": "Lich-su-Viet-Nam-tap-2-1.pdf", "file_page": 12, "printed_page": null, "events": [], "figures": [], "places": [], "notes": "Trang đầu chương"},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-1.pdf", "file_page": 150, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 20, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 55, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 135, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 20, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 50, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 120, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-4.pdf", "file_page": 20, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-4.pdf", "file_page": 45, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-4.pdf", "file_page": 100, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 15, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 50, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
-    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 70, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""}
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 12,
+      "printed_page": 13,
+      "events": [],
+      "figures": [
+        {
+          "name": "Phạm Công Trứ",
+          "role": "Nhà chính trị và nhà sử học",
+          "period": "Thế kỷ XVII",
+          "description": "Nhà chính trị và nhà sử học Việt Nam sống ở thế kỷ XVII. Ông viết bài Tựa cho sách Đại Việt sử ký bản kỷ tục biên, trong đó trình bày mục đích và vai trò của việc biên soạn quốc sử đối với việc ghi chép sự kiện, đánh giá chính trị và giáo dục đạo đức."
+        }
+      ],
+      "places": [],
+      "notes": "Lời mở đầu trình bày khái niệm, ý nghĩa và vai trò của sử học trong việc nghiên cứu quá trình phát triển của xã hội loài người, quốc gia và dân tộc. Nghiên cứu lịch sử giúp tìm hiểu các sự kiện trong quá khứ, rút ra bài học kinh nghiệm cho hiện tại và tương lai. Tác giả dẫn lời Phạm Công Trứ trong bài Tựa sách Đại Việt sử ký bản kỷ tục biên để nhấn mạnh vai trò của quốc sử trong việc ghi chép sự việc, đánh giá chính trị, ca ngợi người tốt và phê phán kẻ xấu. Phần tiếp theo đề cập đến truyền thống nghiên cứu, biên soạn lịch sử ở Việt Nam, đồng thời cảnh báo nguy cơ nhận thức lịch sử phiến diện, sai lầm và đồng nhất truyền thuyết với lịch sử. Đây là nội dung giới thiệu và định hướng nghiên cứu, không trình bày sự kiện lịch sử cụ thể."
+    },
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+  "file_page": 150,
+  "printed_page": 151,
+  "events": [
+    {
+      "name": "Sấm truyền về sự hưng thịnh của họ Lý tại Cổ Pháp",
+      "period": "Cuối thời Tiền Lê, đầu thế kỷ XI",
+      "description": "Tại Cổ Pháp xuất hiện hiện tượng sét đánh để lại dấu vết được diễn giải thành một bài sấm. Sư Vạn Hạnh dựa vào bài sấm để nhận định rằng dòng họ Lý sẽ hưng thịnh và Lý Công Uẩn là người có khả năng gây dựng cơ nghiệp vì có đức độ, được lòng dân và đang nắm giữ binh quyền."
+    },
+    {
+      "name": "Lý Công Uẩn được sư Vạn Hạnh ủng hộ lên ngôi",
+      "period": "Cuối thời Tiền Lê, đầu thế kỷ XI",
+      "description": "Sư Vạn Hạnh nhận định Lý Công Uẩn là người thích hợp để đứng đầu thiên hạ nhờ đức độ, lòng nhân từ, được lòng dân và nắm giữ binh quyền. Do lo ngại việc tiết lộ những lời bàn luận này, Lý Công Uẩn đã cho người đưa sư Vạn Hạnh đến ẩn tại chùa Tiêu Sơn."
+    },
+    {
+      "name": "Lê Ngọa Triều nghi ngờ và tìm cách tiêu diệt những người họ Lý",
+      "period": "Cuối thời Tiền Lê",
+      "description": "Theo tư liệu, sau khi ăn quả khế và phát hiện hạt mận, Lê Ngọa Triều liên hệ hiện tượng này với chữ Lý trong lời sấm, từ đó tin rằng dòng họ Lý có thể thay thế nhà Tiền Lê. Nhà vua bí mật tìm kiếm và tìm cách giết những người họ Lý."
+    },
+    {
+      "name": "Lý Công Uẩn tham gia lực lượng túc vệ trong triều đình Tiền Lê",
+      "period": "Năm 1005, sau khi Lê Ngọa Triều lên ngôi",
+      "year": 1005,
+      "description": "Sau khi Lê Ngọa Triều băng hà, người kế vị còn nhỏ tuổi. Lý Công Uẩn cùng Nguyễn Đê, Hữu điện tiền Chỉ huy sứ, mỗi người được đem 500 quân Tùy Long vào làm nhiệm vụ túc vệ trong triều đình."
+    },
+    {
+      "name": "Sự vận động của Đào Cam Mộc nhằm đưa Lý Công Uẩn lên ngôi",
+      "period": "Năm 1009",
+      "year": 1009,
+      "description": "Nhận thấy nhà Tiền Lê suy yếu, vua Lê Ngọa Triều tàn bạo và người kế vị còn nhỏ tuổi, Đào Cam Mộc đã gặp Lý Công Uẩn, phân tích tình hình chính trị và khuyên ông nhân cơ hội để giành lấy ngôi vua, đáp ứng nguyện vọng của nhân dân và quần thần."
+    }
+  ],
+  "figures": [
+    {
+      "name": "Lý Công Uẩn",
+      "role": "Thân vệ, người sáng lập triều Lý",
+      "period": "Thế kỷ XI",
+      "description": "Là người thuộc dòng họ Lý, có tính khoan thứ, nhân từ, được lòng dân và nắm giữ binh quyền dưới triều Tiền Lê. Ông được sư Vạn Hạnh và Đào Cam Mộc ủng hộ, vận động để trở thành người đứng đầu đất nước, mở đầu triều đại nhà Lý."
+    },
+    {
+      "name": "Vạn Hạnh",
+      "role": "Thiền sư, cố vấn chính trị của Lý Công Uẩn",
+      "period": "Thế kỷ X - XI",
+      "description": "Thiền sư có ảnh hưởng lớn dưới thời Tiền Lê và đầu thời Lý. Ông giải đoán lời sấm tại Cổ Pháp, nhận định họ Lý sẽ hưng thịnh và ủng hộ Lý Công Uẩn trở thành người đứng đầu đất nước."
+    },
+    {
+      "name": "Lê Ngọa Triều",
+      "role": "Hoàng đế cuối cùng của nhà Tiền Lê",
+      "period": "1005 - 1009",
+      "description": "Vị vua cuối cùng của triều Tiền Lê. Theo tư liệu, ông bị nhân dân chán ghét do chính sách cai trị tàn bạo. Ông nghi ngờ lời sấm liên quan đến dòng họ Lý và bí mật tìm cách tiêu diệt những người họ Lý."
+    },
+    {
+      "name": "Nguyễn Đê",
+      "role": "Hữu điện tiền Chỉ huy sứ",
+      "period": "Cuối thời Tiền Lê",
+      "description": "Quan chỉ huy quân sự trong triều đình Tiền Lê. Sau khi Lê Ngọa Triều qua đời, ông cùng Lý Công Uẩn được giao đem 500 quân Tùy Long vào làm nhiệm vụ túc vệ."
+    },
+    {
+      "name": "Đào Cam Mộc",
+      "role": "Chi hậu vệ trong triều đình Tiền Lê",
+      "period": "Cuối thời Tiền Lê, đầu thế kỷ XI",
+      "description": "Là quan chức trong triều đình Tiền Lê. Nhận thấy triều đại suy yếu, người kế vị còn nhỏ tuổi và quần thần mong muốn tìm một vị minh chủ, ông đã vận động Lý Công Uẩn đứng lên nắm quyền."
+    }
+  ],
+  "places": [
+    {
+      "name": "Cổ Pháp",
+      "description": "Địa danh gắn với quê hương và dòng họ Lý. Theo tư liệu, đây là nơi xuất hiện hiện tượng sét đánh để lại dấu vết được diễn giải thành bài sấm báo hiệu sự hưng thịnh của họ Lý."
+    },
+    {
+      "name": "Chùa Tiêu Sơn",
+      "description": "Ngôi chùa được nhắc đến là nơi Lý Công Uẩn cho người đưa thiền sư Vạn Hạnh đến ẩn náu để tránh việc tiết lộ những lời bàn luận liên quan đến khả năng họ Lý nắm quyền."
+    }
+  ],
+  "notes": "Tư liệu phản ánh bối cảnh chính trị cuối triều Tiền Lê và quá trình chuẩn bị cho sự chuyển giao quyền lực sang nhà Lý. Các nhân vật quan trọng gồm Lý Công Uẩn, thiền sư Vạn Hạnh, Đào Cam Mộc, Lê Ngọa Triều và Nguyễn Đê. Nội dung có sử dụng yếu tố sấm truyền và điển tích quả khế, hạt mận để phản ánh quan niệm chính trị và tư tưởng thiên mệnh trong xã hội đương thời. Cần phân biệt các lời sấm và truyền thuyết với sự kiện lịch sử đã được kiểm chứng. Đoạn trích kết thúc giữa lời khuyên của Đào Cam Mộc nên chưa thể xác định đầy đủ diễn biến tiếp theo chỉ từ trang này."
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-2.pdf",
+  "file_page": 20,
+  "printed_page": 212,
+  "events": [
+    {
+      "name": "Nhà Lý bắt giữ thân nhân của Nùng Trí Cao tại Đặc Ma",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Lý",
+      "description": "Quân nhà Lý tiến vào Đặc Ma (Vân Nam), bắt mẹ của Nùng Trí Cao là A Nùng, em là Nùng Trí Quang và hai người con là Kế Phong, Kỳ Tông, đưa về kinh đô để xử tử. Theo tư liệu, sự kiện này đánh dấu sự chấm dứt của dòng họ Nùng.",
+      "event_type": "military",
+      "significance": "Thể hiện biện pháp cứng rắn của nhà Lý trong việc xử lý lực lượng chống đối tại vùng biên viễn.",
+      "confidence": "high"
+    },
+    {
+      "name": "Nhà Lý củng cố khối đoàn kết dân tộc trong Đại Việt",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Lý",
+      "description": "Nhà Lý kết hợp chính sách kiên quyết và mềm mỏng đối với các dân tộc vùng biên viễn, góp phần gắn kết các cộng đồng dân tộc trên lãnh thổ Đại Việt thành một khối thống nhất.",
+      "event_type": "political",
+      "significance": "Củng cố sự thống nhất quốc gia và tạo cơ sở cho cuộc kháng chiến chống Tống.",
+      "confidence": "high"
+    },
+    {
+      "name": "Nhà Lý duy trì quan hệ bang giao với nhà Tống",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thế kỷ XI; 63 năm đầu triều Lý",
+      "description": "Trong 63 năm đầu thời Lý, từ triều Lý Thái Tổ đến Lý Nhân Tông, nhà Lý cử 23 đoàn sứ bộ sang nhà Tống. Các hoạt động bang giao gồm nghi lễ viếng tang khi vua Tống qua đời, chúc mừng khi vua Tống lên ngôi và thông báo chiến thắng của Đại Việt trước Chiêm Thành.",
+      "event_type": "diplomatic",
+      "significance": "Thể hiện chủ trương duy trì quan hệ hòa hiếu với nhà Tống, đồng thời hạn chế nguy cơ xung đột từ phương Bắc.",
+      "confidence": "high"
+    },
+    {
+      "name": "Nhà Tống xâm lược Đại Việt",
+      "start_date": "0981",
+      "end_date": "0981",
+      "period": "Năm 981",
+      "year": 981,
+      "description": "Quân nhà Tống tiến hành xâm lược Đại Việt nhưng bị Lê Đại Hành đánh bại.",
+      "event_type": "military",
+      "significance": "Chiến thắng bảo vệ nền độc lập của Đại Cồ Việt trước cuộc xâm lược của nhà Tống.",
+      "confidence": "high"
+    }
+  ],
+  "figures": [
+    {
+      "name": "Nùng Trí Cao",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Thủ lĩnh họ Nùng được nhắc đến trong bối cảnh nhà Lý xử lý lực lượng họ Nùng ở vùng biên giới.",
+      "role": "Thủ lĩnh vùng biên viễn",
+      "confidence": "high"
+    },
+    {
+      "name": "A Nùng",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Mẹ của Nùng Trí Cao, bị quân nhà Lý bắt giữ tại Đặc Ma theo tư liệu.",
+      "role": "Thân nhân của Nùng Trí Cao",
+      "confidence": "high"
+    },
+    {
+      "name": "Nùng Trí Quang",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Em của Nùng Trí Cao, bị bắt cùng A Nùng tại Đặc Ma.",
+      "role": "Thân nhân của Nùng Trí Cao",
+      "confidence": "high"
+    },
+    {
+      "name": "Kế Phong",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Một trong hai người con của Nùng Trí Cao, bị bắt tại Đặc Ma.",
+      "role": "Thân nhân của Nùng Trí Cao",
+      "confidence": "high"
+    },
+    {
+      "name": "Kỳ Tông",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Một trong hai người con của Nùng Trí Cao, bị bắt tại Đặc Ma.",
+      "role": "Thân nhân của Nùng Trí Cao",
+      "confidence": "high"
+    },
+    {
+      "name": "Lý Thái Tổ",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Vị vua mở đầu triều Lý, được nhắc đến trong giai đoạn bang giao giữa Đại Việt và nhà Tống.",
+      "role": "Hoàng đế Đại Việt",
+      "confidence": "high"
+    },
+    {
+      "name": "Lý Nhân Tông",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Vị vua nhà Lý, được nhắc đến trong giai đoạn bang giao với nhà Tống.",
+      "role": "Hoàng đế Đại Việt",
+      "confidence": "high"
+    },
+    {
+      "name": "Lê Đại Hành",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Vua Đại Cồ Việt, được tư liệu ghi nhận đã đánh bại cuộc xâm lược của nhà Tống năm 981.",
+      "role": "Hoàng đế Đại Cồ Việt",
+      "confidence": "high"
+    }
+  ],
+  "places": [
+    {
+      "name": "Đặc Ma",
+      "other_names": [],
+      "location": "Vân Nam, Trung Quốc",
+      "description": "Địa danh được nhắc đến là nơi quân nhà Lý bắt giữ thân nhân của Nùng Trí Cao.",
+      "place_type": "historical_location",
+      "confidence": "high"
+    },
+    {
+      "name": "Đại Việt",
+      "other_names": [],
+      "location": "Khu vực Việt Nam ngày nay",
+      "description": "Quốc gia thời Lý, được nhắc đến trong bối cảnh củng cố đoàn kết dân tộc và duy trì quan hệ bang giao.",
+      "place_type": "historical_polity",
+      "confidence": "high"
+    },
+    {
+      "name": "Chiêm Thành",
+      "other_names": [],
+      "location": "Khu vực miền Trung Việt Nam ngày nay",
+      "description": "Quốc gia ở phía Nam Đại Việt, được nhắc đến trong hoạt động bang giao và chiến thắng quân sự của Đại Việt.",
+      "place_type": "historical_polity",
+      "confidence": "high"
+    },
+    {
+      "name": "Nhà Tống",
+      "other_names": [],
+      "location": "Trung Quốc",
+      "description": "Triều đại ở phía Bắc Đại Việt, duy trì quan hệ bang giao với nhà Lý trong thế kỷ XI.",
+      "place_type": "historical_polity",
+      "confidence": "high"
+    }
+  ],
+  "notes": [
+    "Nội dung trang gồm phần kết về chính sách của nhà Lý đối với các dân tộc vùng biên viễn và phần mở đầu mục Quan hệ đối ngoại.",
+    "Tư liệu nêu 23 đoàn sứ bộ trong 63 năm đầu thời Lý; đây là số liệu được trích trực tiếp từ sách.",
+    "Sự kiện nhà Tống xâm lược năm 981 được nhắc lại như bối cảnh lịch sử, không phải sự kiện diễn ra dưới triều Lý.",
+    "Các tài liệu tham khảo ở cuối trang gồm Đại Việt sử ký toàn thư, Việt sử lược và Khâm định Việt sử thông giám cương mục."
   ]
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-2.pdf",
+  "file_page": 55,
+  "printed_page": 247,
+  "events": [
+    {
+      "name": "Phát triển thủ công nghiệp thời Lý",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Lý",
+      "description": "Thủ công nghiệp phát triển hơn so với thời Ngô - Đinh - Tiền Lê. Các nghề thủ công truyền thống như dệt, gốm, mỹ nghệ, chạm khắc gỗ và đá, luyện kim có những tiến bộ đáng kể. Ngành thủ công nghiệp vẫn còn quy mô nhỏ, chưa tách khỏi nền kinh tế nông nghiệp nhưng góp phần đáp ứng nhu cầu thiết yếu của xã hội.",
+      "event_type": "economic",
+      "significance": "Góp phần đa dạng hóa hoạt động kinh tế, hỗ trợ nông nghiệp và đáp ứng nhu cầu sinh hoạt, sản xuất của xã hội thời Lý.",
+      "confidence": "high"
+    },
+    {
+      "name": "Tổ chức thủ công nghiệp nhà nước thời Lý",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Lý",
+      "description": "Nhà nước tổ chức các quan xưởng, sử dụng thợ Bách tác (còn gọi là Bách tác tượng) để thực hiện các công việc như đúc tiền, chế tạo binh khí, thuyền chiến, đồ dùng nghi lễ, vật dụng cho hoàng gia, phẩm phục triều đình, xây dựng nhà cửa và chùa chiền, tạc tượng. Thợ thường được trưng tập từ những người làm nghề thủ công trong nước; một số người bị kết tội cũng có thể bị sung vào làm việc.",
+      "event_type": "economic",
+      "significance": "Cho thấy nhà nước thời Lý trực tiếp tổ chức sản xuất các sản phẩm phục vụ quân sự, triều đình, nghi lễ và xây dựng.",
+      "confidence": "high"
+    },
+    {
+      "name": "Phát triển thủ công nghiệp tư nhân thời Lý",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Lý",
+      "description": "Thủ công nghiệp tư nhân chiếm bộ phận lớn, hoạt động trong các làng xã và kinh đô. Phần lớn sản phẩm được đưa ra trao đổi trên thị trường.",
+      "event_type": "economic",
+      "significance": "Phản ánh sự tồn tại của hoạt động sản xuất thủ công ngoài hệ thống quan xưởng nhà nước và mối liên hệ giữa sản xuất với trao đổi hàng hóa.",
+      "confidence": "high"
+    }
+  ],
+  "figures": [],
+  "places": [],
+  "notes": [
+    "Đây là nội dung khái quát về kinh tế thủ công nghiệp thời Lý, không nêu nhân vật lịch sử hoặc địa danh cụ thể.",
+    "Bách tác/Bách tác tượng là tên gọi nhóm thợ thủ công phục vụ quan xưởng nhà nước, không phải tên nhân vật; không đưa vào bảng figures.",
+    "Đoạn trích kết thúc ở phần nhận định về sự tiến bộ của các nghề thủ công truyền thống. Chưa có nội dung cụ thể về thương nghiệp dù tiêu đề mục có đề cập."
+  ]
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-2.pdf",
+  "file_page": 135,
+  "printed_page": null,
+  "events": [
+    {
+      "name": "Vua Lý ban chức tước cho hoàng tộc khi lên ngôi",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Lý Thái Tổ",
+      "description": "Sau khi lên ngôi, Lý Thái Tổ ban chức tước cho nhiều người thuộc dòng họ và thân thích. Các hoàng tử được phong vương, các công chúa được ban tước hiệu; một số người thân trong hoàng tộc cũng được phong các chức tước và chức vụ trong triều đình.",
+      "event_type": "political",
+      "significance": "Thể hiện vai trò của hoàng tộc trong cơ cấu quyền lực và quá trình hình thành tầng lớp quý tộc thời Lý.",
+      "confidence": "high"
+    },
+    {
+      "name": "Nhà Lý ban quốc tính cho người có công với triều đình",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Lý",
+      "description": "Một số người không thuộc họ Lý nhưng có công phò vua, giúp đỡ triều đình được ban quốc tính, tức đổi sang họ Lý và được quý tộc hóa. Tư liệu nêu các trường hợp Lý Thường Kiệt (vốn họ Ngô, tên thật là Tuấn), Đỗ Anh Vũ, Phí Công Tín, Đỗ Kính Tu và Mâu Du Đô.",
+      "event_type": "political",
+      "significance": "Phản ánh chính sách trọng dụng người có công và việc mở rộng tầng lớp quý tộc, quan liêu dưới triều Lý.",
+      "confidence": "high"
+    }
+  ],
+  "figures": [
+    {
+      "name": "Lý Thái Tổ",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Vua đầu tiên của triều Lý. Tư liệu cho biết ông ban chức tước cho nhiều thành viên hoàng tộc và thân thích sau khi lên ngôi.",
+      "role": "Hoàng đế Đại Việt",
+      "confidence": "high"
+    },
+    {
+      "name": "Lý Thường Kiệt",
+      "other_names": ["Ngô Tuấn"],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Nhân vật có công phò vua và trợ giúp triều đình, vốn mang họ Ngô, tên thật là Tuấn, sau được ban quốc tính họ Lý theo tư liệu.",
+      "role": "Quan và tướng nhà Lý",
+      "confidence": "high"
+    },
+    {
+      "name": "Đỗ Anh Vũ",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Nhân vật được tư liệu nêu là người được ban danh hiệu liên quan đến việc ban quốc tính.",
+      "role": "Quan lại nhà Lý",
+      "confidence": "high"
+    },
+    {
+      "name": "Phí Công Tín",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Người được tư liệu liệt kê trong nhóm những nhân vật được đổi sang họ Lý.",
+      "role": "Người có công với triều đình",
+      "confidence": "medium"
+    },
+    {
+      "name": "Đỗ Kính Tu",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Người được tư liệu liệt kê trong nhóm những nhân vật được đổi sang họ Lý.",
+      "role": "Người có công với triều đình",
+      "confidence": "medium"
+    },
+    {
+      "name": "Mâu Du Đô",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Người được tư liệu liệt kê trong nhóm những nhân vật được đổi sang họ Lý.",
+      "role": "Người có công với triều đình",
+      "confidence": "medium"
+    },
+    {
+      "name": "Khai Thiên vương",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tước hiệu của một hoàng tử nhà Lý được tư liệu nhắc đến.",
+      "role": "Hoàng tử, vương tước",
+      "confidence": "medium"
+    },
+    {
+      "name": "Khai Quốc vương",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tước hiệu của một hoàng tử nhà Lý được tư liệu nhắc đến.",
+      "role": "Hoàng tử, vương tước",
+      "confidence": "medium"
+    },
+    {
+      "name": "Đông Chinh vương",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tước hiệu của một hoàng tử nhà Lý được tư liệu nhắc đến.",
+      "role": "Hoàng tử, vương tước",
+      "confidence": "medium"
+    },
+    {
+      "name": "Dực Thánh vương",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tước hiệu của một hoàng tử nhà Lý được tư liệu nhắc đến.",
+      "role": "Hoàng tử, vương tước",
+      "confidence": "medium"
+    },
+    {
+      "name": "Vũ Uy vương",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tước hiệu được Lý Thái Tổ ban cho anh trai của mình theo tư liệu.",
+      "role": "Thành viên hoàng tộc",
+      "confidence": "medium"
+    },
+    {
+      "name": "Vũ Đạo vương",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tước hiệu được Lý Thái Tổ ban cho người chú của mình theo tư liệu.",
+      "role": "Thành viên hoàng tộc",
+      "confidence": "medium"
+    },
+    {
+      "name": "Trung Hiển",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Con của Vũ Uy vương, được phong chức Thái úy theo tư liệu.",
+      "role": "Quan chức triều Lý",
+      "confidence": "medium"
+    }
+  ],
+  "places": [
+    {
+      "name": "Đại Việt",
+      "other_names": [],
+      "location": "Khu vực Việt Nam ngày nay",
+      "description": "Quốc gia thời Lý, nơi nhà vua nắm quyền tối thượng về sở hữu đất đai và điều hành bộ máy chính quyền.",
+      "place_type": "historical_polity",
+      "confidence": "high"
+    }
+  ],
+  "notes": [
+    "Đoạn trích tập trung mô tả quyền lực kinh tế của nhà vua và cơ cấu tầng lớp quý tộc, quan liêu thời Lý.",
+    "Tư liệu đề cập vua có quyền phong cấp đất đai dưới các hình thức thực phong, thực ấp và thái ấp; đồng thời quan tâm đến khuyến nông, bảo vệ trâu bò và thủy lợi. Đây là chính sách được mô tả khái quát, không có ngày tháng cụ thể.",
+    "Các tên Khai Thiên vương, Khai Quốc vương, Đông Chinh vương, Dực Thánh vương, Vũ Uy vương và Vũ Đạo vương là tước hiệu, không phải tên cá nhân đầy đủ. Không nên mặc định mỗi tước hiệu tương ứng một nhân vật riêng nếu chưa đối chiếu nguồn khác.",
+    "Đoạn trích ghi Lý Thường Kiệt vốn họ Ngô, tên thật là Tuấn; thông tin này được giữ theo tư liệu nguồn, cần đối chiếu với các nghiên cứu lịch sử đáng tin cậy trước khi chuẩn hóa dữ liệu nhân vật.",
+    "Đoạn trích kết thúc giữa phần liệt kê tầng lớp quý tộc, quan liêu nên có thể còn các nhân vật và nội dung tiếp nối ở trang sau."
+  ]
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-3.pdf",
+  "file_page": 20,
+  "printed_page": 376,
+  "events": [
+    {
+      "name": "Nhà Trần quy định thời hạn khảo duyệt và thăng chức tước cho quan lại",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Trần",
+      "description": "Triều đình quy định khảo duyệt quan văn võ trong và ngoài theo chu kỳ 15 năm một lần; cứ 10 năm được thăng tước một cấp và 15 năm được thăng chức một bậc.",
+      "event_type": "political",
+      "significance": "Thể hiện nỗ lực quy định hóa việc đánh giá, thăng tiến và quản lý đội ngũ quan lại.",
+      "confidence": "high"
+    },
+    {
+      "name": "Nhà Trần tổ chức hệ thống quan lại ở địa phương",
+      "start_date": "1397",
+      "end_date": "1397",
+      "period": "Năm 1397",
+      "year": 1397,
+      "description": "Theo Lịch triều hiến chương loại chí, năm 1397 có quy định về các chức quan địa phương: cấp lộ đặt An phủ sứ và Phó sứ; cấp phủ đặt Trấn phủ sứ và Phó sứ; cấp châu đặt Thông phán và Thiêm phán; cấp huyện đặt Lệnh úy và Chủ bạ. Hệ thống hành chính được tổ chức theo thứ bậc: lộ quản phủ, phủ quản châu, châu quản huyện. Các công việc về hộ tịch, tiền thóc và ngục tụng được tổng hợp để báo cáo, phục vụ việc khảo xét cuối năm.",
+      "event_type": "administrative",
+      "significance": "Phản ánh việc tổ chức và quản lý bộ máy hành chính địa phương theo hệ thống cấp bậc, gắn với cơ chế báo cáo và đánh giá quan lại.",
+      "confidence": "high"
+    },
+    {
+      "name": "Phát triển bộ máy quan liêu trung ương tập quyền thời Trần",
+      "start_date": null,
+      "end_date": null,
+      "period": "Thời Trần",
+      "description": "Tầng lớp quý tộc và quan liêu là hai nguồn nhân lực chủ yếu tham gia bộ máy nhà nước. Bộ máy quan liêu được tổ chức chặt chẽ từ trung ương đến địa phương, với hệ thống quan trong và quan ngoài có sự phân cấp, thống thuộc.",
+      "event_type": "political",
+      "significance": "Góp phần duy trì mô hình nhà nước quân chủ quý tộc và củng cố quyền lực trung ương tập quyền thời Trần.",
+      "confidence": "high"
+    }
+  ],
+  "figures": [
+    {
+      "name": "Phan Huy Chú",
+      "other_names": [],
+      "birth_year": 1782,
+      "death_year": 1840,
+      "description": "Nhà sử học, nhà bác học Việt Nam, tác giả Lịch triều hiến chương loại chí. Tác phẩm được đoạn tư liệu dẫn để nhận xét về tổ chức quan lại thời Trần.",
+      "role": "Nhà sử học",
+      "confidence": "high"
+    },
+    {
+      "name": "Nguyễn Hồng Phong",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tác giả bài nghiên cứu Về chế độ quân chủ quý tộc thời Trần, được dẫn trong phần tài liệu tham khảo.",
+      "role": "Nhà nghiên cứu lịch sử",
+      "confidence": "high"
+    },
+    {
+      "name": "Trần Thị Vinh",
+      "other_names": [],
+      "birth_year": null,
+      "death_year": null,
+      "description": "Tác giả bài nghiên cứu Tìm hiểu thiết chế và tổ chức nhà nước thời Trần, được dẫn trong phần tài liệu tham khảo.",
+      "role": "Nhà nghiên cứu lịch sử",
+      "confidence": "high"
+    }
+  ],
+  "places": [
+    {
+      "name": "Đại Việt",
+      "other_names": [],
+      "location": "Khu vực Việt Nam ngày nay",
+      "description": "Quốc gia thời Trần, nơi bộ máy quan lại trung ương và địa phương được tổ chức theo hệ thống phân cấp.",
+      "place_type": "historical_polity",
+      "confidence": "high"
+    }
+  ],
+  "notes": [
+    "Đoạn trích chuyển sang nội dung về tổ chức nhà nước và tuyển dụng quan lại thời Trần.",
+    "Mốc năm 1397 được ghi trong tư liệu dẫn từ Lịch triều hiến chương loại chí. Cần lưu ý đây là năm thuộc thời Hồ, không phải thời Trần; không nên gán quy định năm 1397 cho triều Trần nếu chưa đối chiếu lại ngữ cảnh và nguồn gốc đoạn trích.",
+    "Nhận xét của Phan Huy Chú là đánh giá hồi cố về bộ máy quan lại thời Trần, không phải một sự kiện lịch sử độc lập.",
+    "Các chức danh An phủ sứ, Trấn phủ sứ, Thông phán, Thiêm phán, Lệnh úy, Chủ bạ, Đô đốc, Đô hộ, Đô thống, Tổng quản và Thái thú là chức vụ, không phải nhân vật lịch sử.",
+    "Phần cuối trang mở sang mục Phương thức tuyển dụng quan lại; nội dung mới chỉ giới thiệu nguyên tắc tuyển người thực tài, chưa trình bày đầy đủ các hình thức tuyển dụng."
+  ]
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-3.pdf",
+  "file_page": 50,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-3.pdf",
+  "file_page": 120,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-4.pdf",
+  "file_page": 20,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-4.pdf",
+  "file_page": 45,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-4.pdf",
+  "file_page": 100,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-5.pdf",
+  "file_page": 15,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-5.pdf",
+  "file_page": 50,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+},
+{
+  "file_name": "Lich-su-Viet-Nam-tap-2-5.pdf",
+  "file_page": 70,
+  "printed_page": null,
+  "events": [],
+  "figures": [],
+  "places": [],
+  "notes": ""
+}
+]
 }
