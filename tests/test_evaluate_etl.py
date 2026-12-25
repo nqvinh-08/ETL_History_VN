@@ -77,6 +77,13 @@ class TestEvaluateETL(unittest.TestCase):
         self.assertIn("SO SÁNH CHẤT LƯỢNG", diff_txt)
 
     def test_end_to_end_evaluation_on_synthetic_pdf(self) -> None:
+        from tests.test_etl_pipeline import _get_pg_test_url, _reset_pg_test_schemas
+
+        pg_url = _get_pg_test_url()
+        if not pg_url:
+            self.skipTest("Bỏ qua test DB vì thiếu TEST_DB_URL hoặc PostgreSQL test server chưa chạy.")
+        _reset_pg_test_schemas(pg_url)
+
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             pdf_dir = tmp / "pdf"
@@ -107,7 +114,7 @@ class TestEvaluateETL(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            report = run_evaluation(gt_path, pdf_dir)
+            report = run_evaluation(gt_path, pdf_dir, db_url=pg_url)
             self.assertEqual(report["evaluated_pages"], 1)
             self.assertEqual(report["metrics"]["printed_page"]["tp"], 1)
             self.assertEqual(report["metrics"]["events"]["tp"], 1)

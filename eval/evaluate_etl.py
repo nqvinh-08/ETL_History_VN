@@ -7,9 +7,9 @@ Chạy được trên cả nhánh `main` và các nhánh sửa để so sánh tr
 import argparse
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import re
-import sqlite3
 import statistics
 import sys
 import tempfile
@@ -130,23 +130,25 @@ def _match_event_lists(gt_events: List[Dict[str, Any]], pred_events: List[Dict[s
     return tp, fp, fn
 
 
-def load_predictions_from_sqlite(db_path: Path) -> Dict[str, Any]:
-    """Đọc kết quả đã ETL từ SQLite (tương thích schema trên cả main và các nhánh sửa)."""
-    con = sqlite3.connect(db_path)
+def load_predictions_from_postgres(db_url: str) -> Dict[str, Any]:
+    """Đọc kết quả đã ETL từ PostgreSQL (schema raw và app)."""
+    import psycopg
+
+    con = psycopg.connect(db_url)
     try:
         pages_printed: Dict[Tuple[str, int], Optional[int]] = {}
         for fname, fpage, ppage in con.execute(
             "select d.file_name, p.file_page, p.printed_page "
-            "from raw_document_pages p join raw_pdf_documents d on d.id = p.document_id"
+            "from raw.document_pages p join raw.pdf_documents d on d.id = p.document_id"
         ):
             pages_printed[(str(fname), int(fpage))] = int(ppage) if ppage is not None else None
 
         page_events: Dict[Tuple[str, int], List[Dict[str, Any]]] = {}
         for fname, fpage, title, sy, ey in con.execute(
             "select d.file_name, coalesce(evs.file_page, evs.printed_page), v.title, v.start_year, v.end_year "
-            "from app_event_version_sources evs "
-            "join app_event_versions v on v.id = evs.event_version_id "
-            "join raw_pdf_documents d on d.source_id = evs.source_id"
+            "from app.event_version_sources evs "
+            "join app.event_versions v on v.id = evs.event_version_id "
+            "join raw.pdf_documents d on d.source_id = evs.source_id"
         ):
             if fpage is None:
                 continue
@@ -162,9 +164,9 @@ def load_predictions_from_sqlite(db_path: Path) -> Dict[str, Any]:
         page_figures: Dict[Tuple[str, int], Set[str]] = {}
         for fname, fpage, name in con.execute(
             "select d.file_name, fs.file_page, f.name "
-            "from app_figure_sources fs "
-            "join app_figures f on f.id = fs.figure_id "
-            "join raw_pdf_documents d on d.source_id = fs.source_id"
+            "from app.figure_sources fs "
+            "join app.figures f on f.id = fs.figure_id "
+            "join raw.pdf_documents d on d.source_id = fs.source_id"
         ):
             if fpage is None:
                 continue
@@ -173,17 +175,17 @@ def load_predictions_from_sqlite(db_path: Path) -> Dict[str, Any]:
         page_places: Dict[Tuple[str, int], Set[str]] = {}
         for fname, fpage, name in con.execute(
             "select d.file_name, ps.file_page, p.source_name "
-            "from app_place_sources ps "
-            "join app_places p on p.id = ps.place_id "
-            "join raw_pdf_documents d on d.source_id = ps.source_id"
+            "from app.place_sources ps "
+            "join app.places p on p.id = ps.place_id "
+            "join raw.pdf_documents d on d.source_id = ps.source_id"
         ):
             if fpage is None:
                 continue
             page_places.setdefault((str(fname), int(fpage)), set()).add(_norm_text(str(name)))
 
-        summaries = [r[0] for r in con.execute("select summary from app_event_versions")]
-        contents = [r[0] for r in con.execute("select content from app_event_versions")]
-        biographies = [r[0] for r in con.execute("select biography from app_figures")]
+        summaries = [r[0] for r in con.execute("select summary from app.event_versions")]
+        contents = [r[0] for r in con.execute("select content from app.event_versions")]
+        biographies = [r[0] for r in con.execute("select biography from app.figures")]
 
         return {
             "pages_printed": pages_printed,
@@ -357,16 +359,23 @@ def evaluate_predictions(
 def run_evaluation(
     ground_truth_path: Path,
     pdf_dir: Path,
-    db_path: Optional[Path] = None,
+    db_url: Optional[str] = None,
+    read_only_db: bool = False,
     include_empty: bool = False,
 ) -> Dict[str, Any]:
-    """Chạy ETL trên các PDF có mặt trong ground_truth (nếu chưa có db_path) và chấm điểm."""
+    """Chạy ETL trên các PDF có mặt trong ground_truth vào database test PostgreSQL riêng và chấm điểm."""
     gt_data = json.loads(ground_truth_path.read_text(encoding="utf-8"))
     gt_pages = gt_data.get("pages", [])
     target_files = sorted({str(p["file_name"]) for p in gt_pages})
 
-    if db_path is not None:
-        preds = load_predictions_from_sqlite(db_path)
+    eval_db_url = db_url or os.environ.get("TEST_DB_URL", "").strip()
+    if not eval_db_url:
+        raise RuntimeError(
+            "Thiếu TEST_DB_URL (hoặc --db-url) trỏ tới database PostgreSQL test riêng (không dùng database suviet)."
+        )
+
+    if read_only_db:
+        preds = load_predictions_from_postgres(eval_db_url)
         return evaluate_predictions(gt_pages, preds, include_empty=include_empty)
 
     from etl.config import ETLConfig
@@ -374,10 +383,9 @@ def run_evaluation(
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
-        eval_db = tmp / "eval.db"
         cfg = ETLConfig(
             pdf_dir=pdf_dir,
-            db_url=f"sqlite:///{eval_db}",
+            db_url=eval_db_url,
             output_dir=tmp / "output",
             log_dir=tmp / "logs",
         )
@@ -386,9 +394,7 @@ def run_evaluation(
             if fpath.exists():
                 run_etl(cfg, single_file=fpath, force=True)
 
-        if not eval_db.exists():
-            raise FileNotFoundError(f"Không tìm thấy PDF nào trong {pdf_dir} khớp với {target_files}")
-        preds = load_predictions_from_sqlite(eval_db)
+        preds = load_predictions_from_postgres(eval_db_url)
         return evaluate_predictions(gt_pages, preds, include_empty=include_empty)
 
 
@@ -435,10 +441,11 @@ def format_comparison(before: Dict[str, Any], after: Dict[str, Any]) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Đánh giá chất lượng trích xuất ETL (chạy được trên main và các nhánh sửa).")
+    p = argparse.ArgumentParser(description="Đánh giá chất lượng trích xuất ETL trên PostgreSQL test database.")
     p.add_argument("--ground-truth", type=Path, default=Path("eval/ground_truth_template.json"), help="File JSON đáp án chuẩn")
     p.add_argument("--pdf-dir", type=Path, default=Path("data/pdf"), help="Thư mục PDF")
-    p.add_argument("--db-path", type=Path, default=None, help="Đánh giá trực tiếp trên SQLite DB sẵn có (không chạy lại ETL)")
+    p.add_argument("--db-url", type=str, default=None, help="Chuỗi kết nối PostgreSQL test riêng (hoặc set TEST_DB_URL)")
+    p.add_argument("--read-only-db", action="store_true", help="Chỉ đọc dữ liệu có sẵn trong DB, không chạy lại ETL")
     p.add_argument("--include-empty", action="store_true", help="Chấm cả các trang chưa điền đáp án")
     p.add_argument("--output", type=Path, default=None, help="Lưu kết quả JSON để so sánh giữa các nhánh")
     p.add_argument("--compare", nargs=2, type=Path, metavar=("BEFORE_JSON", "AFTER_JSON"), help="So sánh 2 file báo cáo JSON")
@@ -456,7 +463,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     report = run_evaluation(
         ground_truth_path=args.ground_truth,
         pdf_dir=args.pdf_dir,
-        db_path=args.db_path,
+        db_url=args.db_url,
+        read_only_db=args.read_only_db,
         include_empty=args.include_empty,
     )
     print(format_report(report))

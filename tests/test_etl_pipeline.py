@@ -1,6 +1,6 @@
-"""Kiểm thử toàn diện Historical Knowledge Database ETL (không phụ thuộc CSV/Seeds)."""
+"""Kiểm thử toàn diện Historical Knowledge Database ETL trên PostgreSQL test database riêng (không phụ thuộc CSV/Seeds)."""
+import os
 from pathlib import Path
-import sqlite3
 import tempfile
 import unittest
 
@@ -11,6 +11,28 @@ from etl.extract import ExtractedDocument, build_document_chunks
 from etl.extract.adapters import AdapterRegistry
 from etl.extract.base import DocumentMetadata, ExtractedPage
 from etl.pipeline import run_etl
+
+
+def _get_pg_test_url() -> str | None:
+    url = os.environ.get("TEST_DB_URL", "").strip()
+    if not url:
+        return None
+    try:
+        import psycopg
+        with psycopg.connect(url, connect_timeout=2) as con:
+            dbname = con.execute("select current_database()").fetchone()[0]
+            if dbname == "suviet":
+                raise RuntimeError("Không chạy test trực tiếp trên database chính 'suviet'; dùng TEST_DB_URL riêng.")
+        return url
+    except Exception:
+        return None
+
+
+def _reset_pg_test_schemas(db_url: str) -> None:
+    import psycopg
+    with psycopg.connect(db_url) as con:
+        with con.transaction():
+            con.execute("drop schema if exists app cascade; drop schema if exists raw cascade;")
 
 
 def create_pdf(path: Path, pages: list[list[str]], title: str = "", author: str = "") -> None:
@@ -41,12 +63,20 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.pdf_dir = self.root / "data" / "pdf"
         self.pdf_dir.mkdir(parents=True, exist_ok=True)
-        self.db_path = self.root / "hkdb_test.db"
-        self.db_url = f"sqlite:///{self.db_path}"
+        self.db_url = _get_pg_test_url() or ""
         self.project_root = Path(__file__).resolve().parent.parent
 
     def tearDown(self) -> None:
         self.tmp.cleanup()
+
+    def _require_pg(self) -> None:
+        if not self.db_url:
+            self.skipTest("Bỏ qua test DB vì thiếu TEST_DB_URL hoặc PostgreSQL test server chưa chạy.")
+        _reset_pg_test_schemas(self.db_url)
+
+    def _connect(self):
+        import psycopg
+        return psycopg.connect(self.db_url)
 
     def _config(self) -> ETLConfig:
         return ETLConfig(
@@ -59,6 +89,7 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         )
 
     def test_full_historical_knowledge_pipeline(self) -> None:
+        self._require_pg()
         # Tài liệu 1: Sách nhiều chương, nhân vật, triều đại, địa danh đổi tên, sự kiện nhiều giai đoạn
         create_pdf(
             self.pdf_dir / "tap_1_bach_dang.pdf",
@@ -108,11 +139,11 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.assertEqual(res1["processed_files"], 2)
         self.assertEqual(res1["failed_files"], 1)
 
-        con = sqlite3.connect(self.db_path)
+        con = self._connect()
 
         # 1. Kiểm tra nhân vật Ngô Quyền có hồ sơ đầy đủ, gộp từ 2 tài liệu nhưng KHÔNG trùng
         ngo_quyen = con.execute(
-            "select id, birth_year, death_year, hometown, titles_positions from app_figures where name = 'Ngô Quyền'"
+            "select id, birth_year, death_year, hometown, titles_positions from app.figures where name = 'Ngô Quyền'"
         ).fetchone()
         self.assertIsNotNone(ngo_quyen)
         self.assertIn(ngo_quyen[1], (897, 898))
@@ -122,14 +153,14 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
 
         # Kiểm tra Ngô Quyền có trích dẫn từ cả 2 nguồn
         nq_sources = con.execute(
-            "select count(distinct source_id) from app_figure_sources where figure_id = ?", (ngo_quyen[0],)
+            "select count(distinct source_id) from app.figure_sources where figure_id = %s", (ngo_quyen[0],)
         ).fetchone()[0]
         self.assertEqual(nq_sources, 2)
 
-        # Kiểm tra phát hiện mâu thuẫn năm sinh (897 vs 898) được ghi vào app_extraction_conflicts
+        # Kiểm tra phát hiện mâu thuẫn năm sinh (897 vs 898) được ghi vào app.extraction_conflicts
         conflicts = con.execute(
             "select entity_type, entity_key, field_name, existing_value, incoming_value "
-            "from app_extraction_conflicts where entity_key = 'Ngô Quyền'"
+            "from app.extraction_conflicts where entity_key = 'Ngô Quyền'"
         ).fetchall()
         self.assertEqual(len(conflicts), 1)
         self.assertEqual(set(conflicts[0][3:]), {"897", "898"})
@@ -137,7 +168,7 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         # 2. Kiểm tra sự kiện Bạch Đằng năm 938 có phân loại, bối cảnh, kết quả, và nhiều mốc diễn biến (timelines)
         ev_938 = con.execute(
             "select v.id, v.event_type, v.forces, v.direct_result, v.long_term_impact "
-            "from app_event_versions v where v.start_year = 938"
+            "from app.event_versions v where v.start_year = 938"
         ).fetchone()
         self.assertIsNotNone(ev_938)
         self.assertIn(ev_938[1], ("trận đánh", "kháng chiến"))
@@ -146,26 +177,26 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.assertIsNotNone(ev_938[4])
 
         timeline_cnt = con.execute(
-            "select count(*) from app_event_timelines where event_version_id = ?", (ev_938[0],)
+            "select count(*) from app.event_timelines where event_version_id = %s", (ev_938[0],)
         ).fetchone()[0]
         self.assertGreaterEqual(timeline_cnt, 3)
 
         # 3. Kiểm tra 1 nhân vật (Ngô Quyền) tham gia nhiều sự kiện (938 và 939)
         nq_events = con.execute(
-            "select count(*) from app_event_version_figures where figure_id = ?", (ngo_quyen[0],)
+            "select count(*) from app.event_version_figures where figure_id = %s", (ngo_quyen[0],)
         ).fetchone()[0]
         self.assertGreaterEqual(nq_events, 2)
 
         # 4. Kiểm tra triều đại Nhà Lý (1009 - 1225) và địa danh đổi tên Đại La -> Hà Nội
         nha_ly = con.execute(
-            "select start_year, end_year, capital from app_dynasties where name = 'Nhà Lý'"
+            "select start_year, end_year, capital from app.dynasties where name = 'Nhà Lý'"
         ).fetchone()
         self.assertIsNotNone(nha_ly)
         self.assertEqual(nha_ly[:2], (1009, 1225))
 
         place_alias = con.execute(
             "select p.source_name, pn.name, pn.name_type "
-            "from app_place_names pn join app_places p on p.id = pn.place_id "
+            "from app.place_names pn join app.places p on p.id = pn.place_id "
             "where p.source_name = 'Đại La'"
         ).fetchone()
         self.assertIsNotNone(place_alias)
@@ -356,6 +387,7 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.assertIn("Trần Ích Tắc", figures_map)
 
     def test_05_merge_variant_events_and_queue_uncertain_for_review(self) -> None:
+        self._require_pg()
         # Hai tài liệu viết cùng 1 sự kiện (năm 938, Bạch Đằng, Ngô Quyền) theo 2 cách khác nhau -> phải gộp thành 1 event
         create_pdf(
             self.pdf_dir / "nguon_a.pdf",
@@ -377,28 +409,29 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         res = run_etl(self._config())
         self.assertEqual(res["processed_files"], 2)
 
-        con = sqlite3.connect(self.db_path)
+        con = self._connect()
         # 5a. Sự kiện năm 938 viết theo 2 cách phải được gộp thành 1 event với 2 nguồn trích dẫn
         ev_938_cnt = con.execute(
-            "select count(*) from app_event_versions where start_year = 938"
+            "select count(*) from app.event_versions where start_year = 938"
         ).fetchone()[0]
         self.assertEqual(ev_938_cnt, 1)
 
         src_cnt = con.execute(
-            "select count(distinct s.source_id) from app_event_version_sources s "
-            "join app_event_versions v on v.id = s.event_version_id where v.start_year = 938"
+            "select count(distinct s.source_id) from app.event_version_sources s "
+            "join app.event_versions v on v.id = s.event_version_id where v.start_year = 938"
         ).fetchone()[0]
         self.assertEqual(src_cnt, 2)
 
         # 5b. Ca không chắc (cùng năm 1426, cùng loại trận đánh, nhưng khác địa danh Tốt Động vs Chúc Động) -> đưa vào chờ duyệt
         conflicts_1426 = con.execute(
-            "select status, field_name from app_extraction_conflicts where entity_type = 'event' and field_name = 'possible_duplicate'"
+            "select status, field_name from app.extraction_conflicts where entity_type = 'event' and field_name = 'possible_duplicate'"
         ).fetchall()
         self.assertGreaterEqual(len(conflicts_1426), 1)
         self.assertEqual(conflicts_1426[0][0], "needs_review")
         con.close()
 
     def test_06_reload_modified_file_cleans_stale_preserves_verified_and_separates_duplicate_titles(self) -> None:
+        self._require_pg()
         # 6a. Hai PDF khác nhau nhưng trùng tiêu đề không bị gộp nguồn
         pdf_a = self.pdf_dir / "tap_trung_1.pdf"
         pdf_b = self.pdf_dir / "tap_trung_2.pdf"
@@ -408,13 +441,13 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         res1 = run_etl(self._config())
         self.assertEqual(res1["processed_files"], 2)
 
-        con = sqlite3.connect(self.db_path)
-        src_count = con.execute("select count(*) from app_sources where title = 'Lịch sử Việt Nam'").fetchone()[0]
+        con = self._connect()
+        src_count = con.execute("select count(*) from app.sources where title = 'Lịch sử Việt Nam'").fetchone()[0]
         self.assertEqual(src_count, 2)
 
         # Đánh dấu sự kiện năm 938 là verified và sự kiện năm 939 (sắp tạo) ở file sửa
         # Thêm 1 sự kiện tạm (năm 1111) vào pdf_a, chạy lại, rồi sửa pdf_a xóa năm 1111 và giữ năm 938 (đã verified)
-        con.execute("update app_event_versions set verification_status = 'verified', status = 'published' where start_year = 938")
+        con.execute("update app.event_versions set verification_status = 'verified', status = 'published' where start_year = 938")
         con.commit()
         con.close()
 
@@ -429,14 +462,14 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         )
         run_etl(self._config())
 
-        con = sqlite3.connect(self.db_path)
+        con = self._connect()
         # Bản ghi verified năm 938 KHÔNG bị ghi đè nội dung cũ
-        row_938 = con.execute("select summary, status, verification_status from app_event_versions where start_year = 938").fetchone()
+        row_938 = con.execute("select summary, status, verification_status from app.event_versions where start_year = 938").fetchone()
         self.assertIsNotNone(row_938)
         self.assertEqual(row_938[1], "published")
         self.assertEqual(row_938[2], "verified")
         self.assertNotIn("bị viết khác đi", row_938[0])
-        self.assertEqual(con.execute("select count(*) from app_event_versions where start_year = 1111").fetchone()[0], 1)
+        self.assertEqual(con.execute("select count(*) from app.event_versions where start_year = 1111").fetchone()[0], 1)
         con.close()
 
         # Sửa pdf_a lần nữa: xóa sự kiện 1111 -> nạp lại phải dọn sạch sự kiện 1111 cũ (không để sót)
@@ -447,14 +480,15 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         )
         run_etl(self._config())
 
-        con = sqlite3.connect(self.db_path)
-        self.assertEqual(con.execute("select count(*) from app_event_versions where start_year = 1111").fetchone()[0], 0)
+        con = self._connect()
+        self.assertEqual(con.execute("select count(*) from app.event_versions where start_year = 1111").fetchone()[0], 0)
         # Nguồn của pdf_a và pdf_b vẫn tách biệt (tổng 2 nguồn)
-        self.assertEqual(con.execute("select count(*) from app_sources where title = 'Lịch sử Việt Nam'").fetchone()[0], 2)
+        self.assertEqual(con.execute("select count(*) from app.sources where title = 'Lịch sử Việt Nam'").fetchone()[0], 2)
         con.close()
 
     def test_07_periods_seeded_by_python_and_publish_disabled(self) -> None:
         from ingestion import publish
+        self._require_pg()
 
         create_pdf(
             self.pdf_dir / "periods_check.pdf",
@@ -462,8 +496,8 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
             pages=[["Năm 938, Ngô Quyền đại phá quân Nam Hán trên sông Bạch Đằng."]],
         )
         run_etl(self._config())
-        con = sqlite3.connect(self.db_path)
-        cnt = con.execute("select count(*) from app_periods").fetchone()[0]
+        con = self._connect()
+        cnt = con.execute("select count(*) from app.periods").fetchone()[0]
         self.assertEqual(cnt, 12)
         con.close()
         self.assertEqual(publish.main(), 0)

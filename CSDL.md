@@ -126,7 +126,7 @@ Danh mục mã sự kiện, là điểm tham chiếu cho yêu thích và lượt
 | Cột | Kiểu | Khóa / ràng buộc | Dùng làm gì |
 | --- | --- | --- | --- |
 | id | bigint | PK | Khóa nội bộ |
-| code | varchar(20) | UNIQUE, NOT NULL | Mã sự kiện, giữ nguyên khi đổi lớp địa giới |
+| code | varchar(40) | UNIQUE, NOT NULL | Mã sự kiện (`EV_<BC\|AD><năm>_<SHA1>`), giữ nguyên khi đổi lớp địa giới |
 | is\_featured | boolean | mặc định false | Sự kiện nổi bật trên Trang chủ (BR-11) |
 | created\_at | timestamptz | NOT NULL | Thời điểm tạo |
 
