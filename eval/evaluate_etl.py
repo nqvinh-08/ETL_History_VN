@@ -247,6 +247,7 @@ def evaluate_predictions(
     pg_counts = PRFCounts()
 
     evaluated_pages = 0
+    page_errors: List[Dict[str, Any]] = []
     for gt in ground_truth_pages:
         gt_events = _normalize_gt_events(gt.get("events"))
         gt_figs = _normalize_gt_names(gt.get("figures"))
@@ -264,6 +265,14 @@ def evaluate_predictions(
         ev_counts.tp += tp
         ev_counts.fp += fp
         ev_counts.fn += fn
+        ev_fp_titles = [
+            pe.get("title") for pe in pred_evs
+            if not any(_events_match(str(ge.get("title") or ""), str(pe.get("title") or "")) for ge in gt_events)
+        ]
+        ev_fn_titles = [
+            ge.get("title") for ge in gt_events
+            if not any(_events_match(str(ge.get("title") or ""), str(pe.get("title") or "")) for pe in pred_evs)
+        ]
 
         # 2. Năm (so khớp tập (start_year, end_year))
         gt_years = {
@@ -274,7 +283,6 @@ def evaluate_predictions(
         pred_years = set()
         for pe in pred_evs:
             if pe.get("start_year") is not None:
-                # Nếu GT không ghi end_year, đối chiếu theo (start_year, None) nếu start_year khớp
                 if (pe.get("start_year"), None) in gt_years and (pe.get("start_year"), pe.get("end_year")) not in gt_years:
                     pred_years.add((pe.get("start_year"), None))
                 else:
@@ -302,8 +310,8 @@ def evaluate_predictions(
         plc_counts.fn += p_fn
 
         # 5. Số trang in
+        pred_pp = predictions["pages_printed"].get(key)
         if gt_pp is not None or include_empty:
-            pred_pp = predictions["pages_printed"].get(key)
             if gt_pp is not None and pred_pp == gt_pp:
                 pg_counts.tp += 1
             elif gt_pp is not None and pred_pp is None:
@@ -313,6 +321,23 @@ def evaluate_predictions(
                 pg_counts.fn += 1
             elif gt_pp is None and pred_pp is not None:
                 pg_counts.fp += 1
+
+        page_errors.append(
+            {
+                "file_name": key[0],
+                "file_page": key[1],
+                "events_fp": ev_fp_titles,
+                "events_fn": ev_fn_titles,
+                "years_fp": sorted(str(y) for y in (pred_years - gt_years)),
+                "years_fn": sorted(str(y) for y in (gt_years - pred_years)),
+                "figures_fp": sorted(pred_figs - gt_figs),
+                "figures_fn": sorted(gt_figs - pred_figs),
+                "places_fp": sorted(pred_plcs - gt_plcs),
+                "places_fn": sorted(gt_plcs - pred_plcs),
+                "printed_page_gt": gt_pp,
+                "printed_page_pred": pred_pp,
+            }
+        )
 
     return {
         "total_template_pages": len(ground_truth_pages),
@@ -325,6 +350,7 @@ def evaluate_predictions(
             "printed_page": pg_counts.to_dict(),
         },
         "length_stats": predictions["length_stats"],
+        "page_errors": page_errors,
     }
 
 

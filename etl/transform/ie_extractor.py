@@ -20,7 +20,7 @@ SECTION_HEADING_RE = re.compile(
 # Tên riêng tiếng Việt: 2 đến 4 âm tiết viết hoa chữ cái đầu (hỗ trợ đầy đủ chữ hoa có dấu như Í, Á, Ơ, Ư...)
 VN_UPPER = r"A-ZĐÂĂÊÔƠƯÁÀẢÃẠẮẰẲẴẶẤẦẨẪẬÉÈẺẼẸẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰÝỲỶỸỴ"
 VN_LOWER = r"a-zàáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ"
-VN_PROPER_NAME = rf"[{VN_UPPER}][{VN_LOWER}]+(?:\s+[{VN_UPPER}][{VN_LOWER}]+){{1,3}}"
+VN_PROPER_NAME = rf"[{VN_UPPER}][{VN_LOWER}]*(?:\s+[{VN_UPPER}][{VN_LOWER}]*){{1,3}}"
 
 TITLE_WORDS = (
     r"Vua|Hoàng\s+đế|Thái\s+tổ|Thái\s+tông|Tướng\s+quân|Tướng|Đại\s+tướng|Chủ\s+tịch|"
@@ -29,11 +29,15 @@ TITLE_WORDS = (
 TITLE_PREFIX_RE = re.compile(rf"^({TITLE_WORDS})\s+", re.IGNORECASE)
 
 FIGURE_TITLE_RE = re.compile(
-    rf"\b({TITLE_WORDS})\s+({VN_PROPER_NAME})\b"
+    rf"\b((?i:{TITLE_WORDS}))\s+({VN_PROPER_NAME})\b"
 )
 FIGURE_ACTION_RE = re.compile(
     rf"\b({VN_PROPER_NAME})\s+(?:lên\s+ngôi|xưng\s+vương|xưng\s+đế|khởi\s+binh|khởi\s+nghĩa|"
-    rf"lãnh\s+đạo|chỉ\s+huy|đánh\s+bại|đánh\s+đuổi|lập\s+ra\s+nhà|dời\s+đô|soạn\s+thảo|đọc\s+Tuyên\s+ngôn)\b"
+    rf"lãnh\s+đạo|chỉ\s+huy|đánh\s+bại|đánh\s+đuổi|lập\s+ra\s+nhà|dời\s+đô|soạn\s+thảo|đọc\s+Tuyên\s+ngôn|"
+    rf"tiến\s+cử|cai\s+quản|bình\s+định|trấn\s+giữ|rời\s+khỏi|làm\s+Tiết\s+độ\s+sứ)\b"
+)
+FIGURE_OBJECT_RE = re.compile(
+    rf"\b(?:tiến\s+cử|lấy|cử|đổi|phong|thay)\s+({VN_PROPER_NAME})\b"
 )
 
 BIRTH_NAME_RE = re.compile(rf"(?i:tên\s+húy|tên\s+thật)\s+(?i:là\s+)?({VN_PROPER_NAME})")
@@ -52,7 +56,11 @@ DYNASTY_RE = re.compile(
 CAPITAL_RE = re.compile(rf"(?i:đóng\s+đô\s+(?:ở|tại)|dời\s+đô\s+(?:về|ra|tới)|kinh\s+đô)\s+({VN_PROPER_NAME})")
 
 PLACE_LOC_RE = re.compile(
-    rf"\b(?:tại|ở|trên\s+sông|sông|cửa\s+biển|thành|chiến\s+khu|căn\s+cứ|đèo|núi|châu|quận|phủ|làng)\s+({VN_PROPER_NAME})\b"
+    rf"\b(?:(?:tại|ở|trên)\s+sông|tại|ở|sông|cửa\s+biển|phủ\s+thành|thành|chiến\s+khu|căn\s+cứ|đèo|núi|châu|quận|phủ|làng|gò|đầm)\s+({VN_PROPER_NAME})\b"
+)
+SINGLE_WORD_GEO_RE = re.compile(
+    rf"\b(sông|đầm)\s+([{VN_UPPER}][{VN_LOWER}]*)\b(?!\s+[{VN_UPPER}])",
+    re.IGNORECASE,
 )
 PLACE_RENAME_RE = re.compile(
     rf"({VN_PROPER_NAME})\s+(?i:đổi\s+tên\s+(?:là|thành)|trước\s+gọi\s+là|nay\s+là)\s+({VN_PROPER_NAME})"
@@ -264,6 +272,14 @@ def extract_figures_from_sentence(
         if any(cs <= s_pos < ce or cs < e_pos <= ce for cs, ce in covered_spans):
             continue
         mentions.append((s_pos, e_pos, m.group(1), None))
+        covered_spans.append((s_pos, e_pos))
+
+    for m in FIGURE_OBJECT_RE.finditer(sent):
+        s_pos, e_pos = m.start(1), m.end(1)
+        if any(cs <= s_pos < ce or cs < e_pos <= ce for cs, ce in covered_spans):
+            continue
+        mentions.append((s_pos, e_pos, m.group(1), None))
+        covered_spans.append((s_pos, e_pos))
 
     mentions.sort(key=lambda x: x[0])
     for idx, (s_pos, _e_pos, raw_name, title) in enumerate(mentions):
@@ -350,6 +366,11 @@ def extract_places_from_sentence(
 
     for m in PLACE_LOC_RE.finditer(sent):
         _reg(m.group(1))
+
+    for m in SINGLE_WORD_GEO_RE.finditer(sent):
+        prefix = m.group(1).strip().capitalize()
+        name_body = normalize_proper_name(m.group(2))
+        _reg(f"{prefix} {name_body}")
 
     for m in PLACE_RENAME_RE.finditer(sent):
         p1 = _reg(m.group(1))

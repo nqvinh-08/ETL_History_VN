@@ -34,11 +34,11 @@ RANGE_NON_YEAR_SUFFIX_RE = re.compile(
     r"^\s*(?:vạn|nghìn|ngàn|triệu|tỷ|người|quân|lính|thuyền|ngày|tháng|tuổi|lần|km|m|%|đồng|tấn|hộ|làng|xã|tỉnh|chiếc|cây|tờ|trang)\b",
     re.IGNORECASE,
 )
-# 4) Năm đơn lẻ: "năm 938", "214 TCN", "năm Canh Tý (40)", "năm Giáp Tý (544)"
+# 4) Năm đơn lẻ: "năm 938", "214 TCN", "năm Canh Tý (40)", "Năm Hàm Thông thứ 9 (868)"
 SINGLE_YEAR_RE = re.compile(
     r"(?:[Nn]ăm\s+(\d{1,4})(?!\d)(?!\s*(?:tuổi|năm|vạn|nghìn|ngàn))(\s*TCN)?|"
     r"(\d{2,4})\s*(TCN)\b|"
-    r"[Nn]ăm\s+(?:Giáp|Ất|Bính|Đinh|Mậu|Kỷ|Canh|Tân|Nhâm|Quý)\s+\S+\s*\((\d{1,4})(\s*TCN)?\))",
+    r"[Nn]ăm\s+[^\(\n]{2,40}?\((\d{1,4})(\s*TCN)?\))",
 )
 
 
@@ -74,12 +74,12 @@ def normalize_proper_name(name: str) -> str:
 
 
 def split_sentences(text: str) -> List[str]:
-    """Tách văn bản thành các câu có nghĩa (20..800 ký tự)."""
+    """Tách văn bản thành các câu (không âm thầm loại bỏ câu ngắn <20 hay dài >800 ký tự)."""
     cleaned = clean_text(text)
     if not cleaned:
         return []
     parts = re.split(r"(?<=[.!?])\s+", cleaned)
-    return [p.strip() for p in parts if 20 <= len(p.strip()) <= 800]
+    return [p.strip() for p in parts if p.strip()]
 
 
 def _valid_year(y: int) -> bool:

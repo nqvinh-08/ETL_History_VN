@@ -40,5 +40,4 @@ fi
 
 if [[ "$WITH_DBT" -eq 1 ]] && command -v dbt >/dev/null 2>&1 && [[ "$DB_URL" != sqlite* ]]; then
   (cd dbt && dbt build --profiles-dir .)
-  python3 ingestion/publish.py
 fi
