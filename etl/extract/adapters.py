@@ -197,9 +197,9 @@ class TabularTimelineAdapter(DocumentAdapter):
                     lines.append(l)
 
             printed_page, printed_label, lines = _extract_printed_page(lines, idx)
-            tables, consumed = detect_tables_in_lines(lines, file_page=idx)
-            non_table_lines = [lines[i].strip() for i in range(len(lines)) if i not in consumed]
-            body = re.sub(r"\s+", " ", " ".join(non_table_lines)).strip()
+            tables, _ = detect_tables_in_lines(lines, file_page=idx)
+            # Giữ toàn bộ dòng trong body để không bị mất chữ khi extract_pdf_document thay p.tables bằng bbox_tables
+            body = re.sub(r"\s+", " ", " ".join(l.strip() for l in lines)).strip()
 
             extracted.append(
                 ExtractedPage(
