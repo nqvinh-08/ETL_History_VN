@@ -8,6 +8,8 @@ from etl.extract.base import DocumentAdapter, DocumentMetadata, DroppedItem, Ext
 
 PAGE_NUM_RE = re.compile(r"^(?:Trang\s*)?(\d{1,4})(?:\s*/\s*\d{1,4})?$", re.IGNORECASE)
 FOOTNOTE_RE = re.compile(r"^(?:\[\d+\]|\d{1,2}[.,)])\s+.*(?:Sđd|Sdd|Nxb|NXB|tr\.|trang\s+\d|ibid)", re.IGNORECASE)
+FOOTNOTE_START_RE = re.compile(r"^(?:\[\d{1,2}\]|\d{1,2}[.,)]|[Il]\.)\s+([a-zà-ỹA-ZĐÂĂÊÔƠƯ][a-zà-ỹ]+)")
+CHAPTER_HEADER_LINE_RE = re.compile(r"^(?:CHƯƠNG|Chương|PHẦN|Phần)\s+[IVXLC\d]+\b")
 TABLE_COL_SPLIT_RE = re.compile(r"\s{3,}|\t+|\s*\|\s*")
 
 
@@ -69,8 +71,8 @@ def detect_tables_in_lines(lines: List[str], file_page: int) -> Tuple[List[Extra
 
 
 def _detect_running_headers(raw_pages: List[str]) -> set[str]:
-    """Tự động phát hiện dòng tiêu đề/chân trang lặp lại trên nhiều trang (>= 30% số trang)."""
-    if len(raw_pages) < 3:
+    """Tự động phát hiện dòng tiêu đề/chân trang lặp lại (>= 30% số trang hoặc >= 2 lần ở đầu/cuối trang dạng header)."""
+    if len(raw_pages) < 2:
         return set()
     counter: Counter[str] = Counter()
     for page in raw_pages:
@@ -84,7 +86,11 @@ def _detect_running_headers(raw_pages: List[str]) -> set[str]:
             if 4 <= len(c) <= 120 and not PAGE_NUM_RE.fullmatch(c):
                 counter[c] += 1
     threshold = max(3, int(len(raw_pages) * 0.3))
-    return {line for line, cnt in counter.items() if cnt >= threshold}
+    headers = {line for line, cnt in counter.items() if cnt >= threshold}
+    for line, cnt in counter.items():
+        if cnt >= 2 and (CHAPTER_HEADER_LINE_RE.match(line) or line.isupper()):
+            headers.add(line)
+    return headers
 
 
 def _extract_printed_page(lines: List[str], fallback_page: int) -> Tuple[Optional[int], Optional[str], List[str]]:
@@ -106,12 +112,17 @@ def _extract_printed_page(lines: List[str], fallback_page: int) -> Tuple[Optiona
 def _split_footnotes(lines: List[str]) -> Tuple[List[str], List[str]]:
     """Tách phần chú thích cuối trang (footnotes) ra khỏi phần thân văn bản."""
     cut = len(lines)
+    half_idx = max(1, len(lines) // 2)
     for i, line in enumerate(lines):
-        if FOOTNOTE_RE.match(line):
+        s = line.strip()
+        if FOOTNOTE_RE.match(s):
             cut = i
             break
-        if re.match(r"^[-_]{5,}$", line) and i + 1 < len(lines):
+        if re.match(r"^[-_]{5,}$", s) and i + 1 < len(lines):
             cut = i + 1
+            break
+        if i >= half_idx and FOOTNOTE_START_RE.match(s) and not s.isupper():
+            cut = i
             break
     return lines[:cut], lines[cut:]
 
