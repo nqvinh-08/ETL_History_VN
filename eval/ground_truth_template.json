@@ -1,0 +1,286 @@
+{
+  "_instructions": {
+    "description": "Mẫu đáp án chuẩn (Ground Truth) cho 24 trang đại diện từ 6 file PDF trong data/pdf/. Chỉ ghi file_name và file_page để đối chiếu trực tiếp PDF gốc; không dùng kết quả pipeline để điền.",
+    "how_to_fill": [
+      "Mở file PDF gốc tại trang vật lý `file_page` (1-based).",
+      "Điền `printed_page` là số trang in thực tế trên trang đó (để null nếu trang không đánh số).",
+      "Điền `events` là danh sách sự kiện có trên trang: [{\"title\": \"Tên sự kiện\", \"start_year\": 938, \"end_year\": null}]. Dùng số âm cho năm TCN (ví dụ -179).",
+      "Điền `figures` là danh sách tên nhân vật lịch sử xuất hiện trên trang (ví dụ [\"Ngô Quyền\"]).",
+      "Điền `places` là danh sách địa danh lịch sử xuất hiện trên trang (ví dụ [\"Sông Bạch Đằng\"])."
+    ]
+  },
+  "pages": [
+    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 25, "printed_page": null, "events": ["BẢNG CHỬVIẾT TẮT"], "figures": [null], "places": [null], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 120, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 300, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 500, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 25,
+      "printed_page": null,
+      "events": [
+        {
+          "name": "Cao Biền được bổ nhiệm Hữu Kim Ngô đại tướng quân",
+          "year": 868,
+          "description": "Năm Hàm Thông thứ 9 (868), vua Đường Ý Tông bổ nhiệm Cao Biền làm Hữu Kim Ngô đại tướng quân, gia phong Kiếm hiệu Thượng thư bộc xạ.",
+          "participants": ["Cao Biền", "Đường Ý Tông"],
+          "location": null,
+          "quote_text": "Năm Hàm Thông thứ 9 (868), vua Đường Ý Tông lấy Cao Biền làm Hữu Kim ngô đại tướng quân, gia phong Kiếm hiệu Thượng thư bộc xạ."
+        },
+        {
+          "name": "Cao Biền được điều đi làm Tiết độ sứ Thiên Bình",
+          "year": 874,
+          "description": "Năm Kiền Phù thứ 1 (874), vua Đường Hy Tông điều Cao Biền đi làm Tiết độ sứ Thiên Bình.",
+          "participants": ["Cao Biền", "Đường Hy Tông"],
+          "location": "Thiên Bình",
+          "quote_text": "Năm Kiền Phù thứ 1 (874), vua Đường Hy Tông (874 - 879) đổi Cao Biền đi làm Tiết độ sứ Thiên Bình."
+        },
+        {
+          "name": "Cao Tầm được bổ nhiệm làm Tiết độ sứ An Nam",
+          "year": 875,
+          "end_year": 878,
+          "description": "Cao Tầm, vốn là tướng tiên phong và cháu họ của Cao Biền, được Cao Biền tiến cử thay mình cai quản An Nam. Theo tài liệu, Cao Tầm làm Tiết độ sứ An Nam trong khoảng ba năm từ 875 đến 878 và có công bình định An Nam.",
+          "participants": ["Cao Tầm", "Cao Biền"],
+          "location": "An Nam",
+          "quote_text": "Cao Biền tiến cử Cao Tầm, trước làm tướng tiên phong và cũng là cháu họ mình thay Cao Biền cai quản An Nam. Cao Tầm làm Tiết độ sứ ở An Nam được 3 năm từ năm 875 đến năm 878."
+        },
+        {
+          "name": "Tăng Cổn được bổ nhiệm làm Tiết độ sứ An Nam",
+          "year": null,
+          "description": "Vào khoảng giữa niên hiệu Kiền Phù (874–879), vua Đường Hy Tông cử Tăng Cổn, trước đây là Tiểu hiệu dưới quyền Cao Biền, sang thay Cao Tầm làm Tiết độ sứ An Nam.",
+          "participants": ["Tăng Cổn", "Đường Hy Tông", "Cao Tầm", "Cao Biền"],
+          "location": "An Nam",
+          "quote_text": "Vào khoảng giữa niên hiệu Kiền Phù (874 - 879), vua Đường Hy Tông lại cử Tăng Cổn (trước làm Tiểu hiệu dưới quyền Cao Biền) sang thay Cao Tầm làm Tiết độ sứ."
+        },
+        {
+          "name": "Biến động trong hàng ngũ quân đội tại phủ thành Tổng Bình",
+          "year": 880,
+          "description": "Dưới thời Tăng Cổn làm Tiết độ sứ An Nam, xảy ra một cuộc biến động lớn trong hàng ngũ quân đội của chính quyền đô hộ tại phủ thành Tổng Bình. Tăng Cổn phải sử dụng mưu mô để đối phó.",
+          "participants": ["Tăng Cổn"],
+          "location": "Tổng Bình",
+          "quote_text": "Dưới thời Tăng Cổn làm Tiết độ sứ An Nam, đã xảy ra một cuộc biến động lớn trong hàng ngũ quân đội của chính quyền đô hộ ở ngay trong phủ thành Tổng Bình vào năm 880."
+        }
+      ],
+      "figures": [
+        {
+          "name": "Cao Biền",
+          "aliases": [],
+          "birth_year": null,
+          "death_year": null,
+          "titles_positions": [
+            "Hữu Kim Ngô đại tướng quân",
+            "Kiếm hiệu Thượng thư bộc xạ",
+            "Tiết độ sứ An Nam",
+            "Tiết độ sứ Thiên Bình"
+          ],
+          "dynasty_or_period": "Nhà Đường",
+          "historical_role": "Quan tướng nhà Đường, từng cai quản An Nam.",
+          "contributions": "Từng giữ chức Tiết độ sứ An Nam và tiến cử Cao Tầm thay mình cai quản An Nam.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Cao Tầm",
+          "aliases": [],
+          "birth_year": null,
+          "death_year": null,
+          "titles_positions": [
+            "Tướng tiên phong",
+            "Tiết độ sứ An Nam"
+          ],
+          "dynasty_or_period": "Nhà Đường",
+          "historical_role": "Quan tướng nhà Đường, cháu họ của Cao Biền.",
+          "contributions": "Thay Cao Biền cai quản An Nam từ năm 875 đến năm 878 và được tài liệu ghi nhận có công bình định An Nam.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Tăng Cổn",
+          "aliases": [],
+          "birth_year": null,
+          "death_year": null,
+          "titles_positions": [
+            "Tiểu hiệu",
+            "Tiết độ sứ An Nam",
+            "Tăng Thượng thư"
+          ],
+          "dynasty_or_period": "Nhà Đường",
+          "historical_role": "Quan lại nhà Đường, từng phục vụ dưới quyền Cao Biền.",
+          "contributions": "Thay Cao Tầm làm Tiết độ sứ An Nam. Tài liệu ghi nhận biến động quân đội tại Tổng Bình dưới thời ông cai quản.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Đường Ý Tông",
+          "aliases": [],
+          "birth_year": null,
+          "death_year": null,
+          "titles_positions": ["Hoàng đế nhà Đường"],
+          "dynasty_or_period": "Nhà Đường",
+          "historical_role": "Hoàng đế nhà Đường.",
+          "contributions": "Bổ nhiệm Cao Biền làm Hữu Kim Ngô đại tướng quân vào năm 868.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Đường Hy Tông",
+          "aliases": [],
+          "birth_year": null,
+          "death_year": null,
+          "titles_positions": ["Hoàng đế nhà Đường"],
+          "dynasty_or_period": "Nhà Đường",
+          "historical_role": "Hoàng đế nhà Đường.",
+          "contributions": "Điều động Cao Biền và bổ nhiệm các quan cai quản An Nam trong giai đoạn Kiền Phù.",
+          "verification_status": "needs_review"
+        }
+      ],
+      "places": [
+        {
+          "name": "An Nam",
+          "region": null,
+          "historical_description": "Đơn vị hành chính thuộc quyền cai trị của nhà Đường, nơi Cao Biền, Cao Tầm và Tăng Cổn từng giữ chức Tiết độ sứ.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Tổng Bình",
+          "region": null,
+          "historical_description": "Phủ thành của chính quyền đô hộ An Nam, nơi xảy ra biến động quân đội vào năm 880.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Thiên Bình",
+          "region": null,
+          "historical_description": "Địa bàn được nhắc đến trong chức vụ Tiết độ sứ Thiên Bình của Cao Biền.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Tây Xuyên",
+          "region": null,
+          "historical_description": "Địa danh xuất hiện trong chú thích dẫn Cương mục về việc điều chuyển Cao Biền.",
+          "verification_status": "needs_review"
+        }
+      ],
+      "notes": "Dữ liệu được trích xuất từ nội dung trang 25 của tài liệu. Chú thích số 1 dẫn An Nam chí nguyên, Việt sử lược và Cương mục, trong đó có sự khác biệt về niên đại điều chuyển Cao Biền và bổ nhiệm Cao Tầm. Cần đối chiếu các nguồn sử học trước khi xác minh dữ kiện. printed_page không xác định được từ nội dung OCR. Tên Tăng Cổn được chuẩn hóa từ các lỗi OCR như Tăng cồ n, Tăng c ồ n."
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 60,
+      "printed_page": null,
+      "events": [
+        {
+          "name": "Xây dựng và hoàn thiện hệ thống thành Cổ Loa",
+          "year": null,
+          "description": "Thành Cổ Loa được xây dựng với hệ thống ba vòng thành gồm thành nội, thành trung và thành ngoài. Các vòng thành có quy mô lớn, được đắp bằng đất, kết hợp với hệ thống hào nước bao quanh và liên thông với sông Hoàng. Công trình có giá trị quan trọng về kiến trúc quân sự và phòng thủ.",
+          "participants": [],
+          "location": "Cổ Loa",
+          "quote_text": "Mỗi vòng thành đều có hào nước bao quanh bên ngoài, hào rộng trung bình từ 10m đến 30m, có chỗ còn rộng hơn. Các vòng hào đều thông với nhau và thông với sông Hoàng."
+        },
+        {
+          "name": "Cuộc khai quật khảo cổ tại khu vực Cổ Loa",
+          "year": 2005,
+          "description": "Năm 2005, các nhà khảo cổ học Việt Nam tiến hành khai quật tại khu vực Cổ Loa trên diện tích 136m2. Kết quả ban đầu xác định được ba lớp đất thuộc ba giai đoạn lịch sử khác nhau: thời Lê đến hiện đại (thế kỷ XV–XX), thời Trần (thế kỷ XIII–XIV) và giai đoạn Cổ Loa. Các nhà khảo cổ phát hiện dấu tích lò đúc đồng, mảnh khuôn đúc bằng đá và mảnh nồi nấu đồng. Những hiện vật này có khả năng liên quan đến hoạt động đúc mũi tên đồng ba cạnh đặc trưng của Cổ Loa.",
+          "participants": [],
+          "location": "Cổ Loa",
+          "quote_text": "Cuộc khai quật tại khu vực Cổ Loa năm 2005, các nhà khảo cổ học Việt Nam đã tiến hành khai quật tại khu vực này, trên diện tích 136m2. Kết quả ban đầu đã xác định được 3 lớp đất thuộc 3 giai đoạn khác nhau."
+        }
+      ],
+      "figures": [
+        {
+          "name": "Ngô Quyền",
+          "aliases": [],
+          "birth_year": null,
+          "death_year": null,
+          "hometown": null,
+          "origin": null,
+          "family_background": null,
+          "biography": "Nhân vật lịch sử được nhắc đến thông qua các di tích và huyền tích còn lưu giữ tại khu vực Cổ Loa.",
+          "titles_positions": [],
+          "dynasty_or_period": "Thời Ngô",
+          "historical_role": "Nhân vật lịch sử gắn với khu vực Cổ Loa.",
+          "contributions": "Tài liệu ghi nhận tại Cổ Loa còn lưu giữ giếng Ngô Quyền ở thành nội và các câu chuyện dân gian liên quan đến ông.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Bà họ Đỗ",
+          "aliases": [],
+          "birth_year": null,
+          "death_year": null,
+          "hometown": "Làng Dục Tú",
+          "origin": null,
+          "family_background": null,
+          "biography": "Người phụ nữ họ Đỗ, quê làng Dục Tú, được tài liệu nhắc đến trong huyền tích tại khu vực Cổ Loa.",
+          "titles_positions": ["Thứ phi của Ngô Quyền (theo huyền tích được tài liệu ghi lại)"],
+          "dynasty_or_period": "Thời Ngô",
+          "historical_role": "Nhân vật xuất hiện trong truyền thuyết và huyền tích địa phương liên quan đến Ngô Quyền.",
+          "contributions": null,
+          "verification_status": "needs_review"
+        }
+      ],
+      "places": [
+        {
+          "name": "Cổ Loa",
+          "region": "Đông Anh, Hà Nội",
+          "historical_description": "Khu vực thành cổ với hệ thống ba vòng thành gồm thành nội, thành trung và thành ngoài, kết hợp các vòng hào nước liên thông với sông Hoàng. Đây là địa điểm có nhiều dấu tích kiến trúc quân sự, khảo cổ và di tích lịch sử. Cuộc khai quật năm 2005 phát hiện các lớp văn hóa thuộc nhiều giai đoạn lịch sử và dấu tích hoạt động đúc đồng.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Thành nội Cổ Loa",
+          "region": "Cổ Loa, Đông Anh, Hà Nội",
+          "historical_description": "Vòng thành trong cùng có hình chữ nhật, cao trung bình khoảng 5m so với mặt đất, chu vi khoảng 1.650m, có một cửa nhìn vào kiến trúc Ngự Triều Di Quy.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Thành trung Cổ Loa",
+          "region": "Cổ Loa, Đông Anh, Hà Nội",
+          "historical_description": "Vòng thành thứ hai có hình dáng không cân xứng, dài khoảng 6.500m, nơi cao nhất khoảng 10m và có năm cửa ở các hướng đông, nam, bắc, tây bắc và tây nam. Cửa đông thông với sông Hoàng.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Thành ngoài Cổ Loa",
+          "region": "Cổ Loa, Đông Anh, Hà Nội",
+          "historical_description": "Vòng thành ngoài cùng có chiều dài hơn 8.000m, cao trung bình khoảng 3–4m, một số vị trí cao hơn 8m. Phía tây nam và phía nam sử dụng sông Hoàng làm hào tự nhiên.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Sông Hoàng",
+          "region": "Khu vực Cổ Loa, Đông Anh, Hà Nội",
+          "historical_description": "Con sông được sử dụng làm hào nước tự nhiên cho thành ngoài Cổ Loa ở phía tây nam và phía nam. Hệ thống hào của các vòng thành liên thông với sông Hoàng.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Đầm Cả",
+          "region": "Khu vực Cổ Loa, Đông Anh, Hà Nội",
+          "historical_description": "Khu vực nằm trong hệ thống thủy lợi và hào nước của thành Cổ Loa, từng là nơi thuyền bè có thể trú đậu.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Gò Cột Cờ",
+          "region": "Khu vực Cổ Loa, Đông Anh, Hà Nội",
+          "historical_description": "Địa điểm được tài liệu nhắc đến như một mốc của đoạn hào nước đào sát chân tường thành kéo dài đến Đầm Cả.",
+          "verification_status": "needs_review"
+        },
+        {
+          "name": "Làng Dục Tú",
+          "region": "Đông Anh, Hà Nội",
+          "historical_description": "Địa danh được nhắc đến trong huyền tích về bà họ Đỗ, người được cho là thứ phi của Ngô Quyền.",
+          "verification_status": "needs_review"
+        }
+      ],
+      "notes": "Nội dung trích xuất từ trang PDF 60 của Lịch sử Việt Nam tập 2. Trang mô tả kiến trúc và quy mô ba vòng thành Cổ Loa, hệ thống hào nước liên thông với sông Hoàng, Đầm Cả và cuộc khai quật khảo cổ năm 2005. Cuộc khai quật phát hiện ba lớp văn hóa thuộc các giai đoạn Cổ Loa, thời Trần và từ thời Lê đến hiện đại. Dấu tích lò đúc đồng và các hiện vật được cho là có khả năng liên quan đến việc đúc mũi tên đồng ba cạnh. Tài liệu còn ghi nhận các huyền tích liên quan đến Ngô Quyền và bà họ Đỗ. Không xác định được năm xây dựng thành từ đoạn văn này. printed_page không được cung cấp. Các thông tin về huyền tích và niên đại cần được đối chiếu thêm với nguồn khảo cổ và sử học."
+    },
+    {"file_name": "Lich-su-Viet-Nam-tap-2-1.pdf", "file_page": 100, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-1.pdf", "file_page": 150, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 20, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 55, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 95, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 135, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 20, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 50, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 85, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 120, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-4.pdf", "file_page": 20, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-4.pdf", "file_page": 45, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-4.pdf", "file_page": 75, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-4.pdf", "file_page": 100, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 15, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 30, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 50, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 70, "printed_page": null, "events": [], "figures": [], "places": [], "notes": ""}
+  ]
+}

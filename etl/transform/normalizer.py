@@ -23,7 +23,15 @@ MONTH_YEAR_RE = re.compile(
 )
 # 3) Khoảng năm: "179 TCN - 111 TCN" hoặc "1945 - 1954" hoặc "năm 542-544"
 YEAR_RANGE_RE = re.compile(
-    r"(?:năm\s+)?(\d{1,4})(\s*TCN)?\s*[-–—]\s*(\d{1,4})(\s*TCN)?\b",
+    r"(?:(năm|từ\s+năm|giai\s+đoạn|thời\s+kỳ|niên\s+đại)\s+)?(\d{1,4})(\s*TCN)?\s*[-–—]\s*(\d{1,4})(\s*TCN)?\b",
+    re.IGNORECASE,
+)
+RANGE_NON_YEAR_PREFIX_RE = re.compile(
+    r"(?:tr\.?|trang|mục|chương|tập|quyển|số|hình|bảng|phần|điều|khoản)\s*$",
+    re.IGNORECASE,
+)
+RANGE_NON_YEAR_SUFFIX_RE = re.compile(
+    r"^\s*(?:vạn|nghìn|ngàn|triệu|tỷ|người|quân|lính|thuyền|ngày|tháng|tuổi|lần|km|m|%|đồng|tấn|hộ|làng|xã|tỉnh|chiếc|cây|tờ|trang)\b",
     re.IGNORECASE,
 )
 # 4) Năm đơn lẻ: "năm 938", "214 TCN", "năm Canh Tý (40)", "năm Giáp Tý (544)"
@@ -124,7 +132,14 @@ def parse_historical_dates(text: str) -> List[ParsedDate]:
 
     # 3. Khoảng năm
     for m in YEAR_RANGE_RE.finditer(text):
-        y1, bc1, y2, bc2 = int(m.group(1)), m.group(2), int(m.group(3)), m.group(4)
+        year_prefix = m.group(1)
+        y1, bc1, y2, bc2 = int(m.group(2)), m.group(3), int(m.group(4)), m.group(5)
+        before_ctx = text[: m.start()]
+        after_ctx = text[m.end() :]
+        if RANGE_NON_YEAR_PREFIX_RE.search(before_ctx) or RANGE_NON_YEAR_SUFFIX_RE.search(after_ctx):
+            continue
+        if not year_prefix and not bc1 and not bc2 and y1 < 100 and y2 < 100:
+            continue
         if _valid_year(y1) and _valid_year(y2):
             # Nếu cả hai cùng TCN (vd "179 - 111 TCN" hoặc "179 TCN - 111 TCN")
             is_bc1 = bool(bc1 or (bc2 and y1 > y2))
@@ -144,7 +159,7 @@ def parse_historical_dates(text: str) -> List[ParsedDate]:
         if not _valid_year(y):
             continue
         signed_y = -y if raw_bc else y
-        if any(r.start_year == signed_y for r in results):
+        if any(r.start_year == signed_y or r.end_year == signed_y for r in results):
             continue
         default_label = f"{y} TCN" if signed_y < 0 else f"năm {y}"
         _add(ParsedDate(signed_y, date_text=default_label, date_certainty=certainty))

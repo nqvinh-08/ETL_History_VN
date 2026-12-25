@@ -26,13 +26,64 @@ from etl.transform.normalizer import (
 
 
 EVENT_HINT_RE = re.compile(
-    r"(khởi\s+nghĩa|chiến\s+thắng|đánh\s+bại|đánh\s+đuổi|lập\s+nước|lên\s+ngôi|"
+    r"(khởi\s+nghĩa|chiến\s+thắng|thắng\s+lớn|đánh\s+tan|đánh\s+bại|đánh\s+đuổi|lập\s+nước|lên\s+ngôi|"
     r"xưng\s+vương|xưng\s+đế|giành\s+độc\s+lập|giành\s+quyền|đàn\s+áp|xâm\s+lược|thôn\s+tính|"
     r"thành\s+lập|ban\s+hành|ký\s+kết|cách\s+mạng|tuyên\s+ngôn|giải\s+phóng|"
     r"nổi\s+dậy|kháng\s+chiến|chiến\s+dịch|hội\s+nghị|cải\s+cách|dời\s+đô|đổi\s+tên|"
     r"đô\s+hộ|chiếm|đánh\s+phá|bình\s+định|trận\s+|triều\s+đại|nhà\s+\w+)",
     re.IGNORECASE,
 )
+
+EVENT_TITLE_STOPWORDS = {
+    "năm", "ngày", "tháng", "tại", "ở", "trên", "của", "và", "các", "những",
+    "diễn", "ra", "trong", "vào", "cuộc", "sự", "kiện", "lịch", "sử", "do",
+    "được", "bị", "bởi", "cho", "với", "từ", "đến", "về", "sau", "khi",
+}
+
+
+def _event_tokens(text: str) -> set[str]:
+    norm = re.sub(r"[^\w\s]", " ", text.lower())
+    return {
+        t for t in norm.split()
+        if len(t) >= 2 and not t.isdigit() and t not in EVENT_TITLE_STOPWORDS
+    }
+
+
+def classify_event_match(
+    title_a: str,
+    type_a: str,
+    places_a: set[str],
+    figures_a: set[str],
+    title_b: str,
+    type_b: str,
+    places_b: set[str],
+    figures_b: set[str],
+) -> str:
+    """So sánh 2 sự kiện cùng năm: trả về 'merge', 'uncertain' hoặc 'distinct'."""
+    tok_a = _event_tokens(title_a)
+    tok_b = _event_tokens(title_b)
+    union = tok_a | tok_b
+    jaccard = len(tok_a & tok_b) / len(union) if union else 0.0
+    shared_places = len({p.lower() for p in places_a} & {p.lower() for p in places_b})
+    shared_figures = len({f.lower() for f in figures_a} & {f.lower() for f in figures_b})
+    same_type = (type_a or "").lower() == (type_b or "").lower()
+    has_disjoint_places = bool(places_a and places_b and shared_places == 0)
+
+    if has_disjoint_places:
+        if jaccard >= 0.20 or shared_figures >= 1 or same_type:
+            return "uncertain"
+        return "distinct"
+
+    if jaccard >= 0.45:
+        return "merge"
+    if shared_places >= 1 and (shared_figures >= 1 or jaccard >= 0.25):
+        return "merge"
+    if shared_figures >= 1 and same_type and jaccard >= 0.25:
+        return "merge"
+
+    if shared_places >= 1 or shared_figures >= 1 or (same_type and jaccard >= 0.15):
+        return "uncertain"
+    return "distinct"
 
 
 @dataclass
@@ -73,6 +124,7 @@ class TransformedEvent:
     timelines: List[ExtractedTimelineStage] = field(default_factory=list)
     citations: List[SourceCitation] = field(default_factory=list)
     section_heading: Optional[str] = None
+    uncertain_match_note: Optional[str] = None
 
 
 @dataclass
@@ -216,6 +268,19 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
         nonlocal records_extracted
         records_extracted += 1
         code = ev.event_code
+        if code not in events_by_code:
+            for ex_code, ex_ev in events_by_code.items():
+                if ex_ev.start_year != ev.start_year:
+                    continue
+                match_kind = classify_event_match(
+                    ex_ev.title, ex_ev.event_type, ex_ev.place_names, ex_ev.figure_names,
+                    ev.title, ev.event_type, ev.place_names, ev.figure_names,
+                )
+                if match_kind == "merge":
+                    code = ex_code
+                    break
+                if match_kind == "uncertain" and not ev.uncertain_match_note:
+                    ev.uncertain_match_note = f"Nghi ngờ trùng sự kiện cùng năm với '{ex_ev.title}' ({ex_code})."
         if code not in events_by_code:
             events_by_code[code] = ev
             return

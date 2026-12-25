@@ -9,14 +9,16 @@ create schema if not exists app;
 -- 1. SCHEMA APP (Đối chiếu CSDL.md - giữ tương thích ngược với bảng hiện có)
 -- ============================================================================
 
+-- Bảng nguồn tài liệu PDF: mỗi file PDF (theo file_hash) là một nguồn riêng biệt, cho phép trùng title giữa các file khác nhau
 create table if not exists app.sources (
   id bigserial primary key,
-  title varchar(300) not null unique,
+  title varchar(300) not null,
   authors varchar(300),
   publisher varchar(300),
   edition varchar(100),
   published_year int,
   url text,
+  file_hash varchar(64) unique,
   usage_scope varchar(20) default 'citation_only'
 );
 alter table app.sources add column if not exists edition varchar(100);
@@ -107,13 +109,14 @@ create table if not exists app.event_version_figures (
 );
 alter table app.event_version_figures add column if not exists role_note varchar(150);
 
+-- Bảng nguồn trích dẫn cho từng phiên bản sự kiện (cho phép printed_page NULL khi trang không đánh số)
 create table if not exists app.event_version_sources (
   event_version_id bigint references app.event_versions on delete cascade,
   source_id bigint references app.sources,
   printed_page int,
-  file_page int,
+  file_page int not null default 1,
   verified boolean not null default false,
-  primary key (event_version_id, source_id, printed_page)
+  primary key (event_version_id, source_id, file_page)
 );
 alter table app.event_version_sources add column if not exists file_page int;
 

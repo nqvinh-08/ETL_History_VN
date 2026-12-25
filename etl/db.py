@@ -9,7 +9,7 @@ from typing import Any, Iterator, Optional, Sequence, Tuple
 SQLITE_SCHEMA_SQL = """
 create table if not exists app_sources (
   id integer primary key autoincrement,
-  title text not null unique,
+  title text not null,
   authors text,
   publisher text,
   edition text,
@@ -18,7 +18,7 @@ create table if not exists app_sources (
   usage_scope text default 'citation_only',
   source_type text default 'book',
   reliability_tier text default 'unverified',
-  file_hash text,
+  file_hash text unique,
   ingested_at text default (datetime('now')),
   processing_status text default 'completed'
 );
@@ -236,9 +236,9 @@ create table if not exists app_event_version_sources (
   event_version_id integer references app_event_versions(id) on delete cascade,
   source_id integer references app_sources(id),
   printed_page integer,
-  file_page integer,
+  file_page integer not null default 1,
   verified integer not null default 0,
-  primary key (event_version_id, source_id, printed_page)
+  primary key (event_version_id, source_id, file_page)
 );
 
 create table if not exists raw_pdf_documents (
