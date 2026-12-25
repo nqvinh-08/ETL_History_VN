@@ -118,10 +118,15 @@ def run_etl(
                 pages_total = doc.metadata.page_count
                 pages_extracted = len(doc.pages)
                 tables_extracted = doc.total_tables
+                for fw in doc.font_warnings:
+                    logger.warning("[FONT] %s", fw)
 
                 error_stage = "transform"
                 bundle = transform_document(doc)
                 rec_extracted = bundle.records_extracted
+                all_drops = doc.dropped_logs + bundle.dropped_logs
+                if all_drops:
+                    logger.info("[DROP-AUDIT] %s: ghi nhận %d mục bị loại (extract=%d, transform=%d).", file_name, len(all_drops), len(doc.dropped_logs), len(bundle.dropped_logs))
 
                 error_stage = "validate"
                 report = validate_bundle(bundle)

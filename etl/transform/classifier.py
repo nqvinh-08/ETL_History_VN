@@ -4,7 +4,7 @@ import hashlib
 import re
 from typing import Dict, List, Optional, Tuple
 
-from etl.extract.base import ExtractedDocument, ExtractedTable
+from etl.extract.base import DroppedItem, ExtractedDocument, ExtractedTable
 from etl.transform.ie_extractor import (
     ExtractedDynasty,
     ExtractedFigure,
@@ -136,6 +136,7 @@ class TransformedBundle:
     places: List[ExtractedPlace]
     records_extracted: int
     records_skipped: int
+    dropped_logs: List[DroppedItem] = field(default_factory=list)
 
 
 def _deterministic_event_code(start_year: int, title: str) -> str:
@@ -185,6 +186,7 @@ def _extract_events_from_table(
     figures_map: Dict[str, ExtractedFigure],
     dynasties_map: Dict[str, ExtractedDynasty],
     places_map: Dict[str, ExtractedPlace],
+    dropped_logs: Optional[List[DroppedItem]] = None,
 ) -> Tuple[List[TransformedEvent], int]:
     extracted: List[TransformedEvent] = []
     skipped = 0
@@ -193,10 +195,14 @@ def _extract_events_from_table(
         row_text = clean_text(" ".join(row))
         if len(row_text) < 10:
             skipped += 1
+            if dropped_logs is not None:
+                dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_row_too_short", content_preview=row_text[:120]))
             continue
         dates = parse_historical_dates(row_text)
         if not dates:
             skipped += 1
+            if dropped_logs is not None:
+                dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_row_no_date", content_preview=row_text[:120]))
             continue
 
         pd = dates[0]
@@ -205,6 +211,8 @@ def _extract_events_from_table(
         title = _derive_title_from_sentence(title_raw)
         if len(title) < 6:
             skipped += 1
+            if dropped_logs is not None:
+                dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_title_too_short", content_preview=row_text[:120]))
             continue
 
         figs = set(extract_figures_from_sentence(row_text, printed_page, table.file_page, figures_map))
@@ -262,6 +270,7 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
     places_map: Dict[str, ExtractedPlace] = {}
     records_extracted = 0
     records_skipped = 0
+    dropped_logs: List[DroppedItem] = []
     current_section: Optional[str] = None
 
     def _merge_event(ev: TransformedEvent) -> None:
@@ -345,6 +354,7 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
                 figures_map=figures_map,
                 dynasties_map=dynasties_map,
                 places_map=places_map,
+                dropped_logs=dropped_logs,
             )
             records_skipped += tbl_skipped
             for ev in tbl_events:
@@ -366,10 +376,12 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
             extract_places_from_sentence(sent, printed_page, file_page, places_map)
 
             if not dates:
+                dropped_logs.append(DroppedItem(stage="transform_sentence", file_page=file_page, reason="no_historical_date", content_preview=sent[:120]))
                 continue
 
             if not EVENT_HINT_RE.search(sent):
                 records_skipped += 1
+                dropped_logs.append(DroppedItem(stage="transform_sentence", file_page=file_page, reason="no_event_hint", content_preview=sent[:120]))
                 continue
 
             pd = dates[0]
@@ -468,4 +480,5 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
         places=list(places_map.values()),
         records_extracted=records_extracted,
         records_skipped=records_skipped,
+        dropped_logs=dropped_logs,
     )

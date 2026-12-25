@@ -3,7 +3,7 @@ from collections import Counter
 import re
 from typing import List, Optional, Tuple
 
-from etl.extract.base import DocumentAdapter, DocumentMetadata, ExtractedPage, ExtractedTable
+from etl.extract.base import DocumentAdapter, DocumentMetadata, DroppedItem, ExtractedPage, ExtractedTable
 
 
 PAGE_NUM_RE = re.compile(r"^(?:Trang\s*)?(\d{1,4})(?:\s*/\s*\d{1,4})?$", re.IGNORECASE)
@@ -129,8 +129,14 @@ class GenericHistoryBookAdapter(DocumentAdapter):
         extracted: List[ExtractedPage] = []
 
         for idx, raw_page in enumerate(raw_pages, start=1):
-            lines = [l.rstrip() for l in raw_page.splitlines() if l.strip()]
-            lines = [l for l in lines if l.strip() not in running_headers]
+            raw_lines = [l.rstrip() for l in raw_page.splitlines() if l.strip()]
+            dropped: List[DroppedItem] = []
+            lines: List[str] = []
+            for l in raw_lines:
+                if l.strip() in running_headers:
+                    dropped.append(DroppedItem(stage="extract", file_page=idx, reason="running_header", content_preview=l.strip()[:120]))
+                else:
+                    lines.append(l)
 
             printed_page, printed_label, lines = _extract_printed_page(lines, idx)
             body_lines, footnote_lines = _split_footnotes(lines)
@@ -148,6 +154,7 @@ class GenericHistoryBookAdapter(DocumentAdapter):
                     footnotes=footnotes,
                     raw_text=raw_page,
                     tables=tables,
+                    dropped_logs=dropped,
                 )
             )
         return extracted
@@ -180,8 +187,14 @@ class TabularTimelineAdapter(DocumentAdapter):
         extracted: List[ExtractedPage] = []
 
         for idx, raw_page in enumerate(raw_pages, start=1):
-            lines = [l.rstrip() for l in raw_page.splitlines() if l.strip()]
-            lines = [l for l in lines if l.strip() not in running_headers]
+            raw_lines = [l.rstrip() for l in raw_page.splitlines() if l.strip()]
+            dropped: List[DroppedItem] = []
+            lines: List[str] = []
+            for l in raw_lines:
+                if l.strip() in running_headers:
+                    dropped.append(DroppedItem(stage="extract", file_page=idx, reason="running_header", content_preview=l.strip()[:120]))
+                else:
+                    lines.append(l)
 
             printed_page, printed_label, lines = _extract_printed_page(lines, idx)
             tables, consumed = detect_tables_in_lines(lines, file_page=idx)
@@ -197,6 +210,7 @@ class TabularTimelineAdapter(DocumentAdapter):
                     footnotes="",
                     raw_text=raw_page,
                     tables=tables,
+                    dropped_logs=dropped,
                 )
             )
         return extracted

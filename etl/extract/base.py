@@ -15,6 +15,15 @@ class ExtractedTable:
 
 
 @dataclass
+class DroppedItem:
+    """Ghi nhận nội dung bị loại bỏ kèm lý do để kiểm toán, tránh mất dữ liệu âm thầm."""
+    stage: str
+    file_page: Optional[int]
+    reason: str
+    content_preview: str
+
+
+@dataclass
 class ExtractedPage:
     """Nội dung một trang tài liệu sau khi trích xuất và tách cấu trúc."""
     file_page: int
@@ -24,6 +33,7 @@ class ExtractedPage:
     footnotes: str = ""
     raw_text: str = ""
     tables: List[ExtractedTable] = field(default_factory=list)
+    dropped_logs: List[DroppedItem] = field(default_factory=list)
 
 
 @dataclass
@@ -84,6 +94,8 @@ class ExtractedDocument:
     adapter_name: str
     pages: List[ExtractedPage] = field(default_factory=list)
     chunks: List[ExtractedChunk] = field(default_factory=list)
+    font_warnings: List[str] = field(default_factory=list)
+    dropped_logs: List[DroppedItem] = field(default_factory=list)
 
     @property
     def total_tables(self) -> int:

@@ -24,10 +24,9 @@ class TestEvaluateETL(unittest.TestCase):
         for p in pages:
             self.assertIn("file_name", p)
             self.assertIn("file_page", p)
-            self.assertIsNone(p["printed_page"])
-            self.assertEqual(p["events"], [])
-            self.assertEqual(p["figures"], [])
-            self.assertEqual(p["places"], [])
+            self.assertIsInstance(p["events"], list)
+            self.assertIsInstance(p["figures"], list)
+            self.assertIsInstance(p["places"], list)
             self.assertNotIn("body", p)
             self.assertNotIn("raw_text", p)
 

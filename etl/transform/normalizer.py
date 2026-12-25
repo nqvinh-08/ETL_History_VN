@@ -74,12 +74,12 @@ def normalize_proper_name(name: str) -> str:
 
 
 def split_sentences(text: str) -> List[str]:
-    """Tách văn bản thành các câu có nghĩa (20..800 ký tự)."""
+    """Tách văn bản thành các câu (không âm thầm loại bỏ câu ngắn <20 hay dài >800 ký tự)."""
     cleaned = clean_text(text)
     if not cleaned:
         return []
     parts = re.split(r"(?<=[.!?])\s+", cleaned)
-    return [p.strip() for p in parts if 20 <= len(p.strip()) <= 800]
+    return [p.strip() for p in parts if p.strip()]
 
 
 def _valid_year(y: int) -> bool:
