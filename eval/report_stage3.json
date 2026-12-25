@@ -1,0 +1,78 @@
+{
+  "total_template_pages": 24,
+  "evaluated_pages": 3,
+  "metrics": {
+    "events": {
+      "tp": 2,
+      "fp": 1,
+      "fn": 6,
+      "precision": 0.6667,
+      "recall": 0.25,
+      "f1": 0.3636
+    },
+    "years": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 4,
+      "precision": 0.3333,
+      "recall": 0.2,
+      "f1": 0.25
+    },
+    "figures": {
+      "tp": 4,
+      "fp": 1,
+      "fn": 3,
+      "precision": 0.8,
+      "recall": 0.5714,
+      "f1": 0.6667
+    },
+    "places": {
+      "tp": 4,
+      "fp": 2,
+      "fn": 8,
+      "precision": 0.6667,
+      "recall": 0.3333,
+      "f1": 0.4444
+    },
+    "printed_page": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  },
+  "length_stats": {
+    "event_summary": {
+      "total": 819,
+      "non_empty": 819,
+      "empty": 0,
+      "min_chars": 26,
+      "avg_chars": 178.1,
+      "median_chars": 159,
+      "max_chars": 399,
+      "avg_words": 39.9
+    },
+    "event_content": {
+      "total": 819,
+      "non_empty": 819,
+      "empty": 0,
+      "min_chars": 26,
+      "avg_chars": 435.7,
+      "median_chars": 385,
+      "max_chars": 3151,
+      "avg_words": 97.5
+    },
+    "figure_biography": {
+      "total": 467,
+      "non_empty": 467,
+      "empty": 0,
+      "min_chars": 24,
+      "avg_chars": 343.3,
+      "median_chars": 190,
+      "max_chars": 4846,
+      "avg_words": 76.6
+    }
+  }
+}
