@@ -7,6 +7,8 @@ import unittest
 import cairo
 
 from etl.config import ETLConfig
+from etl.extract import ExtractedDocument, build_document_chunks
+from etl.extract.base import ExtractedPage
 from etl.pipeline import run_etl
 
 
@@ -185,6 +187,69 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.assertEqual(res3["processed_files"], 0)
 
         con.close()
+
+    def test_extract_chunking_by_chapter_reign_limits_and_overlap(self) -> None:
+        # Tạo 1 chương dài (~4.200 từ) và 2 mục đời vua để kiểm tra chia chunk 1.500-2.500 từ + overlap
+        long_sentence = (
+            "Năm 1010, Vua Lý Thái Tổ ban Chiếu dời đô từ Hoa Lư ra thành Đại La và đổi tên thành Thăng Long "
+            "nhằm mở mang cơ nghiệp lâu dài cho muôn đời con cháu."
+        )  # 32 từ
+        # 135 câu * 32 từ = ~4.320 từ -> sẽ tách thành 2-3 chunks trong khoảng 1.500-2.500 từ + overlap
+        chap1_sentences = [f"CHƯƠNG I. NHÀ LÝ DỰNG NƯỚC"] + [
+            f"Đoạn {i}: {long_sentence}" for i in range(1, 136)
+        ]
+        # Chia đều qua 3 trang
+        p1_raw = "\n".join(chap1_sentences[:46])
+        p2_raw = "\n".join(chap1_sentences[46:91])
+        p3_raw = "\n".join(chap1_sentences[91:])
+
+        p4_raw = (
+            "Đời vua Lý Thái Tông (1028 - 1054)\n"
+            "Năm 1042, Vua Lý Thái Tông ban hành bộ luật Hình thư đầu tiên của nước Đại Cồ Việt.\n"
+            "Đời vua Lý Thánh Tông (1054 - 1072)\n"
+            "Năm 1054, Vua Lý Thánh Tông đặt quốc hiệu là Đại Việt."
+        )
+
+        pages = [
+            ExtractedPage(file_page=1, printed_page=10, printed_page_label="10", body=" ".join(p1_raw.splitlines()), raw_text=p1_raw),
+            ExtractedPage(file_page=2, printed_page=11, printed_page_label="11", body=" ".join(p2_raw.splitlines()), raw_text=p2_raw),
+            ExtractedPage(file_page=3, printed_page=12, printed_page_label="12", body=" ".join(p3_raw.splitlines()), raw_text=p3_raw),
+            ExtractedPage(file_page=4, printed_page=13, printed_page_label="13", body=" ".join(p4_raw.splitlines()), raw_text=p4_raw),
+        ]
+
+        chunks = build_document_chunks(pages, min_words=1500, max_words=2500, overlap_words=200)
+
+        # Chương I phải được tách thành nhiều chunks (tất cả <= 2500 từ) và 2 đời vua ở trang 4 là 2 chunks riêng
+        chap1_chunks = [
+            c for c in chunks
+            if c.section_heading == "CHƯƠNG I. NHÀ LÝ DỰNG NƯỚC" and c.reign_or_dynasty is None
+        ]
+        reign_chunks = [c for c in chunks if c.reign_or_dynasty is not None]
+
+        self.assertGreaterEqual(len(chap1_chunks), 2)
+        for ch in chap1_chunks[:-1]:
+            self.assertGreaterEqual(ch.word_count, 1500)
+            self.assertLessEqual(ch.word_count, 2500)
+        self.assertLessEqual(chap1_chunks[-1].word_count, 2500)
+
+        # Kiểm tra overlap giữa chunk liên tiếp trong cùng chương
+        self.assertEqual(chap1_chunks[0].overlap_word_count, 0)
+        self.assertGreater(chap1_chunks[1].overlap_word_count, 0)
+        self.assertLessEqual(chap1_chunks[1].overlap_word_count, 250)
+        # Câu đầu của chunk 2 phải xuất hiện ở cuối chunk 1
+        first_sent_c2 = chap1_chunks[1].text.split(". ")[0]
+        self.assertIn(first_sent_c2, chap1_chunks[0].text)
+
+        # Kiểm tra tách theo đời vua trên cùng 1 trang
+        self.assertEqual(len(reign_chunks), 2)
+        self.assertEqual(reign_chunks[0].reign_or_dynasty, "Đời vua Lý Thái Tông (1028 - 1054)")
+        self.assertEqual(reign_chunks[1].reign_or_dynasty, "Đời vua Lý Thánh Tông (1054 - 1072)")
+
+        # Kiểm tra ánh xạ vị trí ký tự về đúng trang PDF gốc
+        mid_offset = len(chap1_chunks[0].text) // 2
+        fp, pp = chap1_chunks[0].locate_page(mid_offset)
+        self.assertIn(fp, (1, 2))
+        self.assertIn(pp, (10, 11))
 
 
 if __name__ == "__main__":

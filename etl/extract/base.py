@@ -2,7 +2,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Tuple, Any
 
 
 @dataclass
@@ -27,6 +27,41 @@ class ExtractedPage:
 
 
 @dataclass
+class ChunkPageSpan:
+    """Ánh xạ khoảng vị trí ký tự [start_char, end_char) trong chunk về trang PDF gốc."""
+    start_char: int
+    end_char: int
+    file_page: int
+    printed_page: Optional[int]
+
+
+@dataclass
+class ExtractedChunk:
+    """Một chunk văn bản ngữ nghĩa (theo chương/đời vua, giới hạn ~1.500-2.500 từ + overlap)."""
+    chunk_index: int
+    section_heading: Optional[str]
+    reign_or_dynasty: Optional[str]
+    text: str
+    word_count: int
+    start_file_page: int
+    end_file_page: int
+    start_printed_page: Optional[int]
+    end_printed_page: Optional[int]
+    overlap_word_count: int = 0
+    page_spans: List[ChunkPageSpan] = field(default_factory=list)
+
+    def locate_page(self, char_offset: int) -> Tuple[int, Optional[int]]:
+        """Tìm (file_page, printed_page) tương ứng với vị trí ký tự trong chunk.text."""
+        for span in self.page_spans:
+            if span.start_char <= char_offset < span.end_char:
+                return span.file_page, span.printed_page
+        if self.page_spans:
+            last = self.page_spans[-1]
+            return last.file_page, last.printed_page
+        return self.start_file_page, self.start_printed_page
+
+
+@dataclass
 class DocumentMetadata:
     """Thông tin thư mục và kỹ thuật của file PDF nguồn."""
     file_name: str
@@ -48,10 +83,15 @@ class ExtractedDocument:
     metadata: DocumentMetadata
     adapter_name: str
     pages: List[ExtractedPage] = field(default_factory=list)
+    chunks: List[ExtractedChunk] = field(default_factory=list)
 
     @property
     def total_tables(self) -> int:
         return sum(len(p.tables) for p in self.pages)
+
+    @property
+    def total_chunks(self) -> int:
+        return len(self.chunks)
 
 
 class DocumentAdapter(ABC):

@@ -243,8 +243,13 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
             if not getattr(ex, attr) and getattr(ev, attr):
                 setattr(ex, attr, getattr(ev, attr))
 
+        existing_tl = {(st.raw_excerpt, st.file_page) for st in ex.timelines}
         next_seq = len(ex.timelines) + 1
         for st in ev.timelines:
+            k_tl = (st.raw_excerpt, st.file_page)
+            if k_tl in existing_tl:
+                continue
+            existing_tl.add(k_tl)
             st.sequence_no = next_seq
             ex.timelines.append(st)
             next_seq += 1
@@ -254,12 +259,19 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
 
     source_title = doc.metadata.title
 
+    # Ánh xạ file_page -> section_heading từ chunks (nếu có) để gắn cho bảng biểu
+    page_section_map: Dict[int, Optional[str]] = {}
+    for ch in doc.chunks:
+        sec_label = ch.section_heading or ch.reign_or_dynasty
+        if sec_label:
+            for fp in range(ch.start_file_page, ch.end_file_page + 1):
+                page_section_map.setdefault(fp, sec_label)
+
+    # 1. Trích xuất từ bảng biểu trên từng trang
     for page in doc.pages:
-        sec = detect_section_heading(page)
+        sec = detect_section_heading(page) or page_section_map.get(page.file_page)
         if sec:
             current_section = sec
-
-        # 1. Trích xuất từ bảng biểu trên trang
         for table in page.tables:
             tbl_events, tbl_skipped = _extract_events_from_table(
                 table,
@@ -274,14 +286,19 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
                 ev.section_heading = current_section
                 _merge_event(ev)
 
-        # 2. Trích xuất nhân vật, triều đại, địa danh & sự kiện từ văn bản trang
-        sentences = split_sentences(page.body)
+    def _process_sentence_list(
+        sentences: List[str],
+        page_locator,
+        sec_heading: Optional[str],
+    ) -> None:
+        nonlocal records_skipped
         for idx, sent in enumerate(sentences):
+            file_page, printed_page = page_locator(idx, sent)
             dates = parse_historical_dates(sent)
             # Luôn trích xuất nhân vật/triều đại/địa danh dù câu không có mốc năm (để làm giàu tiểu sử)
-            extract_figures_from_sentence(sent, page.printed_page, page.file_page, figures_map)
-            extract_dynasties_from_sentence(sent, dates, page.printed_page, page.file_page, dynasties_map)
-            extract_places_from_sentence(sent, page.printed_page, page.file_page, places_map)
+            extract_figures_from_sentence(sent, printed_page, file_page, figures_map)
+            extract_dynasties_from_sentence(sent, dates, printed_page, file_page, dynasties_map)
+            extract_places_from_sentence(sent, printed_page, file_page, places_map)
 
             if not dates:
                 continue
@@ -300,16 +317,16 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
             plcs = set()
             dyns = set()
             for cs in ctx_sentences:
-                figs.update(extract_figures_from_sentence(cs, page.printed_page, page.file_page, figures_map))
-                plcs.update(extract_places_from_sentence(cs, page.printed_page, page.file_page, places_map))
-                dyns.update(extract_dynasties_from_sentence(cs, parse_historical_dates(cs), page.printed_page, page.file_page, dynasties_map))
+                figs.update(extract_figures_from_sentence(cs, printed_page, file_page, figures_map))
+                plcs.update(extract_places_from_sentence(cs, printed_page, file_page, places_map))
+                dyns.update(extract_dynasties_from_sentence(cs, parse_historical_dates(cs), printed_page, file_page, dynasties_map))
 
             deep = extract_event_deep_fields(ctx_sentences)
             timelines = build_timeline_stages(
                 ctx_sentences,
                 base_date=pd,
-                printed_page=page.printed_page,
-                file_page=page.file_page,
+                printed_page=printed_page,
+                file_page=file_page,
                 figures_map=figures_map,
                 places_map=places_map,
             )
@@ -342,10 +359,41 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
                 place_names=plcs,
                 dynasty_names=dyns,
                 timelines=timelines,
-                citations=[SourceCitation(source_title=source_title, printed_page=page.printed_page, file_page=page.file_page)],
-                section_heading=current_section,
+                citations=[SourceCitation(source_title=source_title, printed_page=printed_page, file_page=file_page)],
+                section_heading=sec_heading,
             )
             _merge_event(ev)
+
+    # 2. Trích xuất nhân vật, triều đại, địa danh & sự kiện theo từng chunk (chương/đời vua + overlap)
+    if doc.chunks:
+        for chunk in doc.chunks:
+            sec_heading = chunk.section_heading or chunk.reign_or_dynasty or current_section
+            sentences = split_sentences(chunk.text)
+            sent_offsets: List[int] = []
+            search_pos = 0
+            for s in sentences:
+                pos = chunk.text.find(s[:30], search_pos)
+                if pos == -1:
+                    pos = search_pos
+                sent_offsets.append(pos)
+                search_pos = pos + len(s[:30])
+
+            def _chunk_locator(i: int, _s: str, offsets=sent_offsets, ch=chunk) -> Tuple[int, Optional[int]]:
+                return ch.locate_page(offsets[i])
+
+            _process_sentence_list(sentences, _chunk_locator, sec_heading)
+    else:
+        # Fallback tương thích ngược nếu ExtractedDocument được tạo thủ công không có chunks
+        for page in doc.pages:
+            sec = detect_section_heading(page)
+            if sec:
+                current_section = sec
+            sentences = split_sentences(page.body)
+            _process_sentence_list(
+                sentences,
+                lambda _i, _s, p=page: (p.file_page, p.printed_page),
+                current_section,
+            )
 
     return TransformedBundle(
         document=doc,

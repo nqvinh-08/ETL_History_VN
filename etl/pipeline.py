@@ -110,6 +110,9 @@ def run_etl(
                     file_path,
                     registry=registry,
                     metadata_overrides=config.metadata_overrides,
+                    chunk_min_words=config.chunk_min_words,
+                    chunk_max_words=config.chunk_max_words,
+                    chunk_overlap_words=config.chunk_overlap_words,
                 )
                 adapter_name = doc.adapter_name
                 pages_total = doc.metadata.page_count
@@ -135,8 +138,8 @@ def run_etl(
                 total_loaded += rec_loaded
                 total_skipped += rec_skipped
                 logger.info(
-                    "[OK] %s | adapter=%s | pages=%d | figures=%d | dynasties=%d | places=%d | events=%d (loaded=%d)",
-                    file_name, adapter_name, pages_extracted,
+                    "[OK] %s | adapter=%s | pages=%d | chunks=%d | figures=%d | dynasties=%d | places=%d | events=%d (loaded=%d)",
+                    file_name, adapter_name, pages_extracted, doc.total_chunks,
                     len(bundle.figures), len(bundle.dynasties), len(bundle.places),
                     rec_extracted, rec_loaded,
                 )

@@ -30,6 +30,9 @@ class ETLConfig:
     seeds_dir: Path = field(default_factory=lambda: Path("dbt/seeds"))
     output_dir: Path = field(default_factory=lambda: Path("output"))
     log_dir: Path = field(default_factory=lambda: Path("logs"))
+    chunk_min_words: int = 1500
+    chunk_max_words: int = 2500
+    chunk_overlap_words: int = 200
     metadata_overrides: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
