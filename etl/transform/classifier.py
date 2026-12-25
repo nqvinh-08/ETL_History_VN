@@ -164,18 +164,14 @@ def _derive_title_from_sentence(sentence: str) -> str:
     return first_clause.rstrip(".")
 
 
-def _collect_context_sentences(sentences: List[str], idx: int, max_following: int = 4, max_chars: int = 2000) -> List[str]:
+def _collect_context_sentences(sentences: List[str], idx: int) -> List[str]:
     """Gom câu hiện tại và các câu diễn biến liền kề (dừng khi gặp mốc năm mới)."""
     picked = [sentences[idx]]
-    total_len = len(sentences[idx])
-    for nxt_idx in range(idx + 1, min(len(sentences), idx + 1 + max_following)):
+    for nxt_idx in range(idx + 1, len(sentences)):
         nxt = sentences[nxt_idx]
         if parse_historical_dates(nxt):
             break
-        if total_len + 1 + len(nxt) > max_chars:
-            break
         picked.append(nxt)
-        total_len += 1 + len(nxt)
     return picked
 
 

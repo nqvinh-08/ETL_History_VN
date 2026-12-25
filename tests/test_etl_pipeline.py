@@ -1,5 +1,7 @@
 """Kiểm thử toàn diện Historical Knowledge Database ETL trên PostgreSQL test database riêng (không phụ thuộc CSV/Seeds)."""
+import json
 import os
+import shutil
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,9 +9,12 @@ import unittest
 import cairo
 
 from etl.config import ETLConfig
+from etl.content import ContentDraftService
+from etl.db import DatabaseClient
 from etl.extract import ExtractedDocument, build_document_chunks
 from etl.extract.adapters import AdapterRegistry
 from etl.extract.base import DocumentMetadata, ExtractedPage
+from etl.evidence import SourcePassage, load_source_passages
 from etl.pipeline import run_etl
 
 
@@ -65,6 +70,10 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.pdf_dir.mkdir(parents=True, exist_ok=True)
         self.db_url = _get_pg_test_url() or ""
         self.project_root = Path(__file__).resolve().parent.parent
+        shutil.copy(
+            self.project_root / "dbt" / "seeds" / "chapters.csv",
+            self.root / "chapters.csv",
+        )
 
     def tearDown(self) -> None:
         self.tmp.cleanup()
@@ -83,7 +92,7 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
             project_root=self.project_root,
             pdf_dir=self.pdf_dir,
             db_url=self.db_url,
-            seeds_dir=self.root / "nonexistent_seeds",  # Chứng minh không phụ thuộc CSV/seeds
+            seeds_dir=self.root,
             output_dir=self.root / "output",
             log_dir=self.root / "logs",
         )
@@ -186,6 +195,78 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
             "select count(*) from app.event_version_figures where figure_id = %s", (ngo_quyen[0],)
         ).fetchone()[0]
         self.assertGreaterEqual(nq_events, 2)
+
+        # Bằng chứng body được lưu theo trang, không gộp hai PDF trùng tiêu đề.
+        passage_rows = con.execute(
+            "select count(*), count(distinct document_id) from raw.source_passages"
+        ).fetchone()
+        self.assertGreater(passage_rows[0], 0)
+        self.assertEqual(passage_rows[1], 2)
+
+        evidence_row = con.execute(
+            "select id, document_id, source_file_hash, file_page, printed_page, chapter_heading, "
+            "section_heading, passage_no, text from raw.source_passages where text like '%Năm 938%' limit 1"
+        ).fetchone()
+        self.assertIsNotNone(evidence_row)
+        passage = SourcePassage(*evidence_row)
+
+        class StubGenerator:
+            provider = "offline-test"
+            model = "test-model"
+
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def generate_json(self, _prompt: str, _target_type: str) -> dict:
+                self.calls += 1
+                return {
+                    "start_year": 938,
+                    "end_year": None,
+                    "period_text": None,
+                    "date_text": "Năm 938",
+                    "sections": {
+                        "context": [{
+                            "text": "Nguồn ghi sự kiện vào năm 938.",
+                            "citations": [{"evidence_id": passage.id, "quote": "Năm 938"}],
+                        }],
+                        "causes": [],
+                        "developments": [],
+                        "results": [],
+                        "significance": [],
+                    },
+                }
+
+        draft_db = DatabaseClient(self.db_url, self.project_root / "sql" / "init.sql")
+        generator = StubGenerator()
+        loaded_passages = load_source_passages(draft_db)
+        self.assertGreaterEqual(len(loaded_passages), passage_rows[0])
+        self.assertTrue(any(item.source_title for item in loaded_passages))
+        drafts = ContentDraftService(draft_db, generator)
+        draft_id = drafts.generate_and_store(
+            "event", "EV_TEST_STAGE4", "Sự kiện kiểm tra", passage.chapter_heading, [passage]
+        )
+        self.assertEqual(
+            drafts.generate_and_store(
+                "event", "EV_TEST_STAGE4", "Sự kiện kiểm tra", passage.chapter_heading, [passage]
+            ),
+            draft_id,
+        )
+        self.assertEqual(generator.calls, 1)
+        draft_status = draft_db.fetchone(
+            "select status, content_json from app.content_drafts where id = %s", (draft_id,)
+        )
+        self.assertEqual(draft_status[0], "needs_review")
+        self.assertNotIn("citations", json.dumps(draft_status[1], ensure_ascii=False))
+        citation = draft_db.fetchone(
+            "select evidence_id, start_char, end_char "
+            "from app.content_draft_claim_sources cs "
+            "join app.content_draft_claims c on c.id = cs.claim_id "
+            "where c.draft_id = %s",
+            (draft_id,),
+        )
+        self.assertEqual(citation[0], passage.id)
+        self.assertEqual(passage.text[citation[1]:citation[2]], "Năm 938")
+        draft_db.close()
 
         # 4. Kiểm tra triều đại Nhà Lý (1009 - 1225) và địa danh đổi tên Đại La -> Hà Nội
         nha_ly = con.execute(

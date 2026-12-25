@@ -55,7 +55,7 @@ def run_etl(
     db = DatabaseClient(config.db_url, init_sql_path=init_sql)
     db.ensure_schema()
 
-    loader = DatabaseLoader(db)
+    loader = DatabaseLoader(db, config.seeds_dir)
     loader.seed_periods(config.seeds_dir)
     registry = AdapterRegistry()
 

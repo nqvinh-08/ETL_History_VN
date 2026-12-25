@@ -643,3 +643,12 @@ Trong PostgreSQL, cơ sở dữ liệu được chia thành các schema theo đ�
    - Mỗi file PDF được tạo một bản ghi riêng trong `app.sources` (theo `title` duy nhất).
    - Mọi sự kiện đều giữ liên kết nguồn trong `app.event_version_sources` gồm `source_id`, `printed_page` (số trang in) và `file_page` (số trang trong file PDF).
    - Các bảng `app.events(code)`, `app.event_versions(event_id, version_no)` và bảng nối đều dùng ràng buộc duy nhất + `ON CONFLICT` nên chạy lại hoặc thêm PDF mới không tạo dữ liệu trùng.
+
+### Bằng chứng nguồn và bản nháp Giai đoạn 4
+
+- `raw.source_passages` lưu các đoạn lấy từ `body`, kèm `document_id`, hash phiên bản PDF, mục/chương, trang in và trang file. Khi `chapters.csv` có `file_name_pattern` khớp tài liệu, khoảng trang in trong seed là căn cứ chương; nếu không khớp thì dùng heading trích xuất. Chú thích cuối trang không được đưa vào bằng chứng; phiên bản bằng chứng cũ được giữ lại khi PDF thay đổi.
+- `raw.llm_generation_cache` lưu JSON theo hash nhà cung cấp, model, prompt và đầu vào để lần chạy lại không gọi mô hình lần nữa.
+- `app.content_drafts` lưu bài sự kiện hoặc nhân vật với trạng thái mặc định `needs_review`; chưa nối vào luồng web và không tự xuất bản.
+- `app.content_draft_claims` lưu từng ý; `app.content_draft_claim_sources` lưu ID bằng chứng và khoảng ký tự của trích dẫn nguyên văn, không sao chép đoạn nguồn vào nội dung bài.
+- Mọi số năm khác NULL phải xuất hiện trong trích dẫn đã kiểm chứng. Sự kiện không có năm được giữ `start_year`/`end_year` NULL và có thể lưu `period_text`.
+- `GeminiAPIClient` đọc `GEMINI_API_KEY` hoặc tên biến tương thích repo `API_KEY_GEMINI` qua cấu hình `.env`; `allow_network` mặc định tắt để không phát sinh chi phí ngoài ý muốn. Chỉ bật sau khi được duyệt; việc chuẩn bị bằng chứng và kiểm tra citation chạy offline.

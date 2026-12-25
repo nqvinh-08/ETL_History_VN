@@ -1,11 +1,14 @@
 """Load: nạp dữ liệu lịch sử có cấu trúc vào PostgreSQL/SQLite, chống trùng lặp và phát hiện mâu thuẫn."""
 import csv
 from dataclasses import asdict
+import fnmatch
+import hashlib
 import json
 from pathlib import Path
 from typing import Dict, Tuple
 
 from etl.db import DatabaseClient
+from etl.evidence import extract_source_passages
 from etl.transform.classifier import TransformedBundle, classify_event_match
 from etl.transform.ie_extractor import ExtractedDynasty, ExtractedFigure, ExtractedPlace
 from etl.validate import ValidationReport
@@ -21,8 +24,31 @@ def _clip(val: str | None, max_len: int) -> str | None:
 class DatabaseLoader:
     """Nạp dữ liệu vào schema raw và app với transaction, UPSERT và kiểm soát xung đột."""
 
-    def __init__(self, db: DatabaseClient) -> None:
+    def __init__(self, db: DatabaseClient, seeds_dir: Path | None = None) -> None:
         self.db = db
+        self.seeds_dir = seeds_dir
+
+    def _chapter_ranges_for_document(self, bundle: TransformedBundle) -> list[tuple[int, int, str]]:
+        if self.seeds_dir is None:
+            return []
+        chapters_path = self.seeds_dir / "chapters.csv"
+        if not chapters_path.exists():
+            return []
+
+        ranges = []
+        with chapters_path.open(encoding="utf-8", newline="") as chapters_file:
+            for row in csv.DictReader(chapters_file):
+                file_pattern = (row.get("file_name_pattern") or "").strip()
+                if not file_pattern or not fnmatch.fnmatchcase(
+                    bundle.document.metadata.file_name.casefold(), file_pattern.casefold()
+                ):
+                    continue
+                ranges.append((
+                    int(row["first_page"]),
+                    int(row["last_page"]),
+                    row["chapter_name"].strip(),
+                ))
+        return ranges
 
     def seed_periods(self, seeds_dir: Path | None = None) -> int:
         """Nạp bảng app.periods bằng Python (từ dbt/seeds/periods.csv nếu có, fallback 12 thời kỳ chuẩn)."""
@@ -401,6 +427,25 @@ class DatabaseLoader:
                     "insert into raw.document_pages(document_id, file_page, printed_page, printed_page_label, "
                     "body, footnotes, tables_json) values (%s, %s, %s, %s, %s, %s, %s)",
                     (doc_id, page.file_page, page.printed_page, page.printed_page_label, page.body, page.footnotes, tables_json),
+                )
+
+            chapter_ranges = self._chapter_ranges_for_document(bundle)
+            for passage in extract_source_passages(
+                bundle.document, chapter_ranges=chapter_ranges
+            ):
+                self.db.execute(
+                    "insert into raw.source_passages "
+                    "(document_id, source_file_hash, file_page, printed_page, chapter_heading, "
+                    "section_heading, passage_no, text, text_hash) "
+                    "values (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                    "on conflict (document_id, source_file_hash, file_page, passage_no, text_hash) "
+                    "do update set printed_page = excluded.printed_page, "
+                    "chapter_heading = excluded.chapter_heading, section_heading = excluded.section_heading",
+                    (
+                        doc_id, passage.source_file_hash, passage.file_page, passage.printed_page,
+                        passage.chapter_heading, passage.section_heading, passage.passage_no,
+                        passage.text, hashlib.sha256(passage.text.encode("utf-8")).hexdigest(),
+                    ),
                 )
 
             fig_ids_by_name: Dict[str, int] = {f.name: self._upsert_figure(f, source_id) for f in bundle.figures}
