@@ -8,7 +8,9 @@ from etl.extract.base import DocumentAdapter, DocumentMetadata, DroppedItem, Ext
 
 PAGE_NUM_RE = re.compile(r"^(?:Trang\s*)?(\d{1,4})(?:\s*/\s*\d{1,4})?$", re.IGNORECASE)
 FOOTNOTE_RE = re.compile(r"^(?:\[\d+\]|\d{1,2}[.,)])\s+.*(?:Sđd|Sdd|Nxb|NXB|tr\.|trang\s+\d|ibid)", re.IGNORECASE)
-FOOTNOTE_START_RE = re.compile(r"^(?:\[\d{1,2}\]|\d{1,2}[.,)]|[Il]\.)\s+([a-zà-ỹA-ZĐÂĂÊÔƠƯ][a-zà-ỹ]+)")
+FOOTNOTE_NUM_START_RE = re.compile(r"^(?:\[\d{1,2}\]|\d{1,2}[.,)])\s+\S+")
+FOOTNOTE_OCR_I_START_RE = re.compile(r"^[Il]\.\s+[a-zà-ỹA-ZĐÂĂÊÔƠƯ][a-zà-ỹ]+")
+FOOTNOTE_MARKER_IN_BODY_RE = re.compile(r"(?:\.1\b|\b1$)")
 CHAPTER_HEADER_LINE_RE = re.compile(r"^(?:CHƯƠNG|Chương|PHẦN|Phần)\s+[IVXLC\d]+\b")
 TABLE_COL_SPLIT_RE = re.compile(r"\s{3,}|\t+|\s*\|\s*")
 
@@ -110,9 +112,14 @@ def _extract_printed_page(lines: List[str], fallback_page: int) -> Tuple[Optiona
 
 
 def _split_footnotes(lines: List[str]) -> Tuple[List[str], List[str]]:
-    """Tách phần chú thích cuối trang (footnotes) ra khỏi phần thân văn bản."""
+    """Tách phần chú thích cuối trang (footnotes) ra khỏi phần thân văn bản; không nhầm tiêu đề mục 'I. ...'."""
     cut = len(lines)
     half_idx = max(1, len(lines) // 2)
+    has_strong_footnote_boundary = any(
+        FOOTNOTE_RE.match(line.strip())
+        or (i + 1 < len(lines) and re.match(r"^[-_]{5,}$", line.strip()))
+        for i, line in enumerate(lines)
+    )
     for i, line in enumerate(lines):
         s = line.strip()
         if FOOTNOTE_RE.match(s):
@@ -121,9 +128,17 @@ def _split_footnotes(lines: List[str]) -> Tuple[List[str], List[str]]:
         if re.match(r"^[-_]{5,}$", s) and i + 1 < len(lines):
             cut = i + 1
             break
-        if i >= half_idx and FOOTNOTE_START_RE.match(s) and not s.isupper():
-            cut = i
-            break
+        if i >= half_idx and not s.isupper():
+            if FOOTNOTE_NUM_START_RE.match(s) and not has_strong_footnote_boundary:
+                cut = i
+                break
+            if FOOTNOTE_OCR_I_START_RE.match(s):
+                prev_text = " ".join(l.strip() for l in lines[:i])
+                has_marker = bool(FOOTNOTE_MARKER_IN_BODY_RE.search(prev_text))
+                looks_like_sentence = len(s) > 45 and ("." in s[2:] or "," in s[2:])
+                if has_marker and looks_like_sentence:
+                    cut = i
+                    break
     return lines[:cut], lines[cut:]
 
 

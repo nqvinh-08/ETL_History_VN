@@ -102,6 +102,38 @@ class TestPostStage3Fixes(unittest.TestCase):
         self.assertIn("Hiện trạng thành cổ", p60.footnotes)
         self.assertEqual(p60.printed_page, 61)
 
+    def test_04b_section_heading_roman_I_not_treated_as_footnote(self) -> None:
+        raw_page = "\n".join([
+            "Đoạn văn mở đầu ở nửa trên trang nói về tình hình kinh tế thời Lý.",
+            "Nông nghiệp phát triển ổn định nhờ chính sách khuyến nông.",
+            "I. Kinh tế thủ công nghiệp và thương nghiệp",
+            "Sau nông nghiệp, thủ công nghiệp thời Lý có nhiều bước tiến mới.",
+            "Các làng nghề gốm sứ và dệt lụa phát triển mạnh ở Thăng Long.",
+            "55",
+        ])
+        meta = DocumentMetadata("tap2_2.pdf", "/tmp/tap2_2.pdf", "h4b", 100, 1, "Tap 2-2")
+        pages = GenericHistoryBookAdapter().parse_pages([raw_page], meta)
+        self.assertIn("I. Kinh tế thủ công nghiệp và thương nghiệp", pages[0].body)
+        self.assertEqual(pages[0].footnotes, "")
+
+    def test_04c_numbered_section_heading_before_citation_stays_in_body(self) -> None:
+        raw_page = "\n".join([
+            "Đoạn văn mở đầu nói về bối cảnh lịch sử.",
+            "Phần tiếp tục trình bày các hoạt động đối ngoại.",
+            "Các triều đại duy trì quan hệ với các nước láng giềng.",
+            "Nội dung thân bài còn tiếp ở phần dưới trang.",
+            "Một đoạn văn tiếp tục trước mục đánh số.",
+            "1. Mục quan hệ ngoại giao",
+            "Đoạn giải thích nội dung của mục vừa nêu.",
+            "1. Tài liệu tham khảo, tr. 10.",
+            "55",
+        ])
+        meta = DocumentMetadata("tap2_2.pdf", "/tmp/tap2_2.pdf", "h4c", 100, 1, "Tap 2-2")
+        pages = GenericHistoryBookAdapter().parse_pages([raw_page], meta)
+        self.assertIn("1. Mục quan hệ ngoại giao", pages[0].body)
+        self.assertIn("Đoạn giải thích nội dung", pages[0].body)
+        self.assertIn("Tài liệu tham khảo", pages[0].footnotes)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

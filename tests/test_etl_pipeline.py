@@ -201,6 +201,7 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         ).fetchone()
         self.assertIsNotNone(place_alias)
         self.assertEqual(place_alias[1:], ("Hà Nội", "current"))
+        con.close()
 
         # --- LẦN CHẠY 2: Sửa file lỗi và chạy --retry-failed ---
         create_pdf(
@@ -217,8 +218,6 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         res3 = run_etl(self._config())
         self.assertEqual(res3["skipped_files"], 3)
         self.assertEqual(res3["processed_files"], 0)
-
-        con.close()
 
     def test_extract_chunking_by_chapter_reign_limits_and_overlap(self) -> None:
         # Tạo 1 chương dài (~4.200 từ) và 2 mục đời vua để kiểm tra chia chunk 1.500-2.500 từ + overlap
