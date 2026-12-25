@@ -453,6 +453,21 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.assertEqual(con.execute("select count(*) from app_sources where title = 'Lịch sử Việt Nam'").fetchone()[0], 2)
         con.close()
 
+    def test_07_periods_seeded_by_python_and_publish_disabled(self) -> None:
+        from ingestion import publish
+
+        create_pdf(
+            self.pdf_dir / "periods_check.pdf",
+            title="Kiểm tra Periods",
+            pages=[["Năm 938, Ngô Quyền đại phá quân Nam Hán trên sông Bạch Đằng."]],
+        )
+        run_etl(self._config())
+        con = sqlite3.connect(self.db_path)
+        cnt = con.execute("select count(*) from app_periods").fetchone()[0]
+        self.assertEqual(cnt, 12)
+        con.close()
+        self.assertEqual(publish.main(), 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

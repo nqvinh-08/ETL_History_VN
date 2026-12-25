@@ -1,5 +1,5 @@
 {
-  "total_template_pages": 24,
+  "total_template_pages": 20,
   "evaluated_pages": 3,
   "metrics": {
     "events": {
@@ -74,5 +74,89 @@
       "max_chars": 4846,
       "avg_words": 76.6
     }
-  }
+  },
+  "page_errors": [
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-1.pdf",
+      "file_page": 25,
+      "events_fp": [],
+      "events_fn": [
+        "BẢNG CHỬVIẾT TẮT"
+      ],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [],
+      "places_fp": [],
+      "places_fn": [],
+      "printed_page_gt": null,
+      "printed_page_pred": 23
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 25,
+      "events_fp": [],
+      "events_fn": [
+        "Cao Biền được bổ nhiệm Hữu Kim Ngô đại tướng quân",
+        "Cao Biền được điều đi làm Tiết độ sứ Thiên Bình",
+        "Tăng Cổn được bổ nhiệm làm Tiết độ sứ An Nam",
+        "Biến động trong hàng ngũ quân đội tại phủ thành Tổng Bình"
+      ],
+      "years_fp": [
+        "(875, None)"
+      ],
+      "years_fn": [
+        "(868, None)",
+        "(874, None)",
+        "(875, 878)",
+        "(880, None)"
+      ],
+      "figures_fp": [
+        "thiên bình"
+      ],
+      "figures_fn": [
+        "tăng cổn"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "thiên bình",
+        "tây xuyên"
+      ],
+      "printed_page_gt": null,
+      "printed_page_pred": 26
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 60,
+      "events_fp": [
+        "Nhà Ngô và nhà Đinh (939 - 980) đến đâu, khoct hào đến đó, thành đẳp đến dậu, lũy xây đến đó"
+      ],
+      "events_fn": [
+        "Xây dựng và hoàn thiện hệ thống thành Cổ Loa"
+      ],
+      "years_fp": [
+        "(939, 980)"
+      ],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "bà họ đỗ",
+        "ngô quyền"
+      ],
+      "places_fp": [
+        "cột cờ",
+        "dục tú"
+      ],
+      "places_fn": [
+        "cổ loa",
+        "gò cột cờ",
+        "làng dục tú",
+        "thành ngoài cổ loa",
+        "thành nội cổ loa",
+        "thành trung cổ loa"
+      ],
+      "printed_page_gt": null,
+      "printed_page_pred": 61
+    }
+  ]
 }

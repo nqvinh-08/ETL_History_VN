@@ -1,6 +1,8 @@
 """Load: nạp dữ liệu lịch sử có cấu trúc vào PostgreSQL/SQLite, chống trùng lặp và phát hiện mâu thuẫn."""
+import csv
 from dataclasses import asdict
 import json
+from pathlib import Path
 from typing import Dict, Tuple
 
 from etl.db import DatabaseClient
@@ -21,6 +23,49 @@ class DatabaseLoader:
 
     def __init__(self, db: DatabaseClient) -> None:
         self.db = db
+
+    def seed_periods(self, seeds_dir: Path | None = None) -> int:
+        """Nạp bảng app.periods bằng Python (từ dbt/seeds/periods.csv nếu có, fallback 12 thời kỳ chuẩn)."""
+        default_periods = [
+            (1, "Văn Lang - Âu Lạc", -700, -180, 1),
+            (2, "Bắc thuộc (đến trước Vạn Xuân)", -179, 540, 2),
+            (3, "Vạn Xuân", 541, 602, 3),
+            (4, "Đô hộ Tùy - Đường", 603, 904, 4),
+            (5, "Giành quyền tự chủ", 905, 1000, 5),
+            (6, "Tiền Lê - Lý", 1001, 1225, 6),
+            (7, "Nhà Trần - Hồ", 1226, 1407, 7),
+            (8, "Kháng chiến chống Minh và Lê sơ", 1407, 1527, 8),
+            (9, "Nam Bắc triều - Trịnh Nguyễn phân tranh", 1527, 1788, 9),
+            (10, "Tây Sơn - Nhà Nguyễn (trước 1858)", 1771, 1858, 10),
+            (11, "Chống thực dân Pháp", 1858, 1945, 11),
+            (12, "Việt Nam hiện đại", 1945, 2025, 12),
+        ]
+        rows = default_periods
+        csv_path = (seeds_dir / "periods.csv") if seeds_dir else None
+        if csv_path and csv_path.exists():
+            loaded_rows = []
+            with open(csv_path, encoding="utf-8", newline="") as f:
+                for rec in csv.DictReader(f):
+                    loaded_rows.append((
+                        int(rec["id"]),
+                        rec["name"].strip(),
+                        int(rec["start_year"]),
+                        int(rec["end_year"]),
+                        int(rec["sort_order"]),
+                    ))
+            if loaded_rows:
+                rows = loaded_rows
+
+        with self.db.transaction():
+            for pid, name, sy, ey, so in rows:
+                self.db.execute(
+                    "insert into app.periods(id, name, start_year, end_year, sort_order) "
+                    "values (%s, %s, %s, %s, %s) on conflict (id) do update set "
+                    "name = excluded.name, start_year = excluded.start_year, "
+                    "end_year = excluded.end_year, sort_order = excluded.sort_order",
+                    (pid, name, sy, ey, so),
+                )
+        return len(rows)
 
     def is_file_unchanged(self, file_hash: str) -> bool:
         row = self.db.fetchone(

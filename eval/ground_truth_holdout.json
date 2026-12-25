@@ -1,0 +1,17 @@
+{
+  "_instructions": {
+    "description": "5 trang giữ riêng (hold-out) KHÔNG dùng để chỉnh regex/luật trích xuất; chỉ dùng để kiểm chứng khách quan sau khi hoàn tất tinh chỉnh.",
+    "how_to_fill": [
+      "Mở file PDF gốc tại trang vật lý `file_page` (1-based).",
+      "Điền `printed_page` là số trang in thực tế (để null nếu không có).",
+      "Điền `events`, `figures`, `places` theo đúng nội dung trang PDF gốc."
+    ]
+  },
+  "pages": [
+    {"file_name": "Lich-su-Viet-Nam-tap-1.pdf", "file_page": 210, "printed_page": null, "events": [], "figures": [], "places": [], "notes": "Holdout: văn xuôi lịch sử cổ đại"},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-1.pdf", "file_page": 80, "printed_page": null, "events": [], "figures": [], "places": [], "notes": "Holdout: văn xuôi thời Ngô-Đinh"},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-2.pdf", "file_page": 75, "printed_page": null, "events": [], "figures": [], "places": [], "notes": "Holdout: giữa tập 2-2"},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-3.pdf", "file_page": 105, "printed_page": null, "events": [], "figures": [], "places": [], "notes": "Holdout: cuối tập 2-3"},
+    {"file_name": "Lich-su-Viet-Nam-tap-2-5.pdf", "file_page": 40, "printed_page": null, "events": [], "figures": [], "places": [], "notes": "Holdout: giữa tập 2-5"}
+  ]
+}

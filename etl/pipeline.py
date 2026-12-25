@@ -56,6 +56,7 @@ def run_etl(
     db.ensure_schema()
 
     loader = DatabaseLoader(db)
+    loader.seed_periods(config.seeds_dir)
     registry = AdapterRegistry()
 
     if retry_failed:
