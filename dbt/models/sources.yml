@@ -6,3 +6,22 @@ sources:
       - name: pdf_pages
       - name: pdf_documents
       - name: document_pages
+  - name: app
+    schema: app
+    tables:
+      - name: events
+      - name: event_versions
+      - name: event_version_sources
+      - name: event_version_figures
+      - name: event_version_places
+      - name: sources
+      - name: figures
+      - name: places
+      - name: periods
+      - name: content_drafts
+      - name: content_draft_claims
+      - name: content_draft_claim_sources
+  - name: raw_evidence
+    schema: raw
+    tables:
+      - name: source_passages

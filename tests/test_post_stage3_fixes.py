@@ -10,7 +10,7 @@ from etl import extract as etl_extract
 from etl.extract import extract_pdf_document
 from etl.extract.adapters import GenericHistoryBookAdapter
 from etl.extract.base import DocumentMetadata, ExtractedTable
-from etl.transform.classifier import transform_document
+from etl.transform.classifier import classify_event_match, transform_document
 
 
 def _create_tabular_pdf(path: Path) -> None:
@@ -34,6 +34,20 @@ def _create_tabular_pdf(path: Path) -> None:
 
 
 class TestPostStage3Fixes(unittest.TestCase):
+    def test_event_name_similarity_without_shared_place_or_figure_waits_for_review(self) -> None:
+        match = classify_event_match(
+            "Chiến thắng Bạch Đằng của quân ta",
+            "trận đánh",
+            set(),
+            set(),
+            "Trận đánh Bạch Đằng của quân ta",
+            "trận đánh",
+            set(),
+            set(),
+        )
+
+        self.assertEqual(match, "uncertain")
+
     def test_01_tabular_adapter_plus_bbox_does_not_drop_text_or_duplicate_events(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             pdf_path = Path(tmpdir) / "tabular.pdf"

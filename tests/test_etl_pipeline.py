@@ -16,6 +16,7 @@ from etl.extract.adapters import AdapterRegistry
 from etl.extract.base import DocumentMetadata, ExtractedPage
 from etl.evidence import SourcePassage, load_source_passages
 from etl.pipeline import run_etl
+from etl.review import verify_event_version
 
 
 def _get_pg_test_url() -> str | None:
@@ -300,6 +301,37 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         self.assertEqual(res3["skipped_files"], 3)
         self.assertEqual(res3["processed_files"], 0)
 
+    def test_manual_review_publishes_only_page_backed_event(self) -> None:
+        self._require_pg()
+        create_pdf(
+            self.pdf_dir / "review_event.pdf",
+            title="Nguồn kiểm tra duyệt",
+            pages=[["Năm 938, chiến thắng Bạch Đằng diễn ra tại sông Bạch Đằng."]],
+        )
+        result = run_etl(self._config())
+        self.assertEqual(result["failed_files"], 0)
+
+        with self._connect() as con:
+            version_id = con.execute(
+                "select id from app.event_versions where start_year = 938"
+            ).fetchone()[0]
+
+        db = DatabaseClient(self.db_url, self.project_root / "sql" / "init.sql")
+        verify_event_version(db, version_id)
+        published = db.fetchone(
+            "select status, verification_status from app.event_versions where id = %s",
+            (version_id,),
+        )
+        citations_verified = db.fetchone(
+            "select bool_and(verified) from app.event_version_sources where event_version_id = %s",
+            (version_id,),
+        )
+        migrations_applied = db.fetchone("select count(*) from raw.schema_migrations")
+        db.close()
+        self.assertEqual(published, ("published", "verified"))
+        self.assertEqual(citations_verified, (True,))
+        self.assertEqual(migrations_applied, (5,))
+
     def test_extract_chunking_by_chapter_reign_limits_and_overlap(self) -> None:
         # Tạo 1 chương dài (~4.200 từ) và 2 mục đời vua để kiểm tra chia chunk 1.500-2.500 từ + overlap
         long_sentence = (
@@ -501,6 +533,13 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
             "join app.event_versions v on v.id = s.event_version_id where v.start_year = 938"
         ).fetchone()[0]
         self.assertEqual(src_cnt, 2)
+        alias_cnt = con.execute(
+            "select count(*) from app.event_aliases a "
+            "join app.events e on e.id = a.event_id where e.code = ("
+            "select e2.code from app.events e2 join app.event_versions v2 on v2.event_id = e2.id "
+            "where v2.start_year = 938 limit 1)"
+        ).fetchone()[0]
+        self.assertGreaterEqual(alias_cnt, 1)
 
         # 5b. Ca không chắc (cùng năm 1426, cùng loại trận đánh, nhưng khác địa danh Tốt Động vs Chúc Động) -> đưa vào chờ duyệt
         conflicts_1426 = con.execute(

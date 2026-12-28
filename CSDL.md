@@ -640,7 +640,7 @@ Trong PostgreSQL, cơ sở dữ liệu được chia thành các schema theo đ�
    - Theo thiết kế, sự kiện thuộc thời kỳ nào được xác định bằng phép giao khoảng năm (`event_versions.start_year BETWEEN periods.start_year AND periods.end_year`), không cần bảng nối.
    - Khi mở rộng sang các tập sách mới (như Tập 2 trở đi, sau năm 1000), cần bảo đảm `dbt/seeds/periods.csv` có đủ các thời kỳ tương ứng để truy vấn theo thời kỳ không bị trống.
 3. **Truy xuất nguồn và chống trùng lặp**:
-   - Mỗi file PDF được tạo một bản ghi riêng trong `app.sources` (theo `title` duy nhất).
+   - Mỗi file PDF được tạo một bản ghi riêng trong `app.sources` (định danh theo `file_hash`, không gộp chỉ vì trùng `title`).
    - Mọi sự kiện đều giữ liên kết nguồn trong `app.event_version_sources` gồm `source_id`, `printed_page` (số trang in) và `file_page` (số trang trong file PDF).
    - Các bảng `app.events(code)`, `app.event_versions(event_id, version_no)` và bảng nối đều dùng ràng buộc duy nhất + `ON CONFLICT` nên chạy lại hoặc thêm PDF mới không tạo dữ liệu trùng.
 
@@ -652,3 +652,16 @@ Trong PostgreSQL, cơ sở dữ liệu được chia thành các schema theo đ�
 - `app.content_draft_claims` lưu từng ý; `app.content_draft_claim_sources` lưu ID bằng chứng và khoảng ký tự của trích dẫn nguyên văn, không sao chép đoạn nguồn vào nội dung bài.
 - Mọi số năm khác NULL phải xuất hiện trong trích dẫn đã kiểm chứng. Sự kiện không có năm được giữ `start_year`/`end_year` NULL và có thể lưu `period_text`.
 - `GeminiAPIClient` đọc `GEMINI_API_KEY` hoặc tên biến tương thích repo `API_KEY_GEMINI` qua cấu hình `.env`; `allow_network` mặc định tắt để không phát sinh chi phí ngoài ý muốn. Chỉ bật sau khi được duyệt; việc chuẩn bị bằng chứng và kiểm tra citation chạy offline.
+
+### Chênh lệch schema cần quyết định trước khi hợp nhất
+
+| Thành phần | Mô hình sản phẩm ở trên | Định nghĩa hiện chạy trong ETL | Đối chiếu cần giữ |
+| --- | --- | --- | --- |
+| Bằng chứng | `event_version_sources` là citation sản phẩm | `raw.source_passages` lưu đoạn theo hash/chương/trang; `event_version_sources` lưu trang cho event | Giữ cả nguồn gốc PDF và citation đã duyệt; không chuyển nguyên văn dài lên web |
+| Duyệt | Nội dung/version có trạng thái sản phẩm | `verification_status`, `has_conflict`, trạng thái của citations/timelines được tạo qua migrations | Điều kiện công bố phải là `status='published'` và `verification_status='verified'`, không có conflict |
+| Alias | `place_names` được mô tả; alias nhân vật/sự kiện chưa liệt kê | Migration 004 thêm `app.figure_aliases` và `app.event_aliases`, có nguồn và trạng thái duyệt | Quyết định chuẩn hóa tất cả alias vào mô hình sản phẩm và cách xử lý tên trùng |
+| Bản nháp LLM | Chưa có các bảng này trong schema sản phẩm | `raw.llm_generation_cache`, `app.content_drafts`, `app.content_draft_claims`, `app.content_draft_claim_sources` | Giữ ở vùng biên tập; chỉ chuyển nội dung đã duyệt qua workflow rõ ràng |
+| Raw và log | Không nằm trong sơ đồ sản phẩm | `raw.pdf_documents`, `raw.document_pages`, passage, run/file logs | Xác định retention, quyền truy cập và phạm vi backup |
+| Seeds/dbt | Danh mục sản phẩm là dữ liệu tham chiếu | `dbt/seeds` là input của đối sánh/coverage; `app.periods` được seed cho ETL | Chọn một nguồn chuẩn cho danh mục và định nghĩa quy trình cập nhật |
+
+Đây là bảng chênh lệch định hướng, chưa phải migration gộp cuối cùng. Không xóa schema hay dữ liệu hiện có cho tới khi chủ dự án chọn Python, dbt hoặc cách phối hợp làm đường chuẩn.

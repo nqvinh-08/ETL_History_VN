@@ -1,0 +1,384 @@
+{
+  "total_template_pages": 12,
+  "evaluated_pages": 11,
+  "metrics": {
+    "events": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 35,
+      "precision": 0.3333,
+      "recall": 0.0278,
+      "f1": 0.0513
+    },
+    "years": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "figures": {
+      "tp": 4,
+      "fp": 1,
+      "fn": 44,
+      "precision": 0.8,
+      "recall": 0.0833,
+      "f1": 0.1509
+    },
+    "places": {
+      "tp": 6,
+      "fp": 1,
+      "fn": 26,
+      "precision": 0.8571,
+      "recall": 0.1875,
+      "f1": 0.3077
+    },
+    "printed_page": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.8889,
+      "f1": 0.9412
+    }
+  },
+  "length_stats": {
+    "event_summary": {
+      "total": 619,
+      "non_empty": 619,
+      "empty": 0,
+      "min_chars": 26,
+      "avg_chars": 182.7,
+      "median_chars": 162,
+      "max_chars": 399,
+      "avg_words": 41.0
+    },
+    "event_content": {
+      "total": 619,
+      "non_empty": 619,
+      "empty": 0,
+      "min_chars": 26,
+      "avg_chars": 487.5,
+      "median_chars": 447,
+      "max_chars": 3101,
+      "avg_words": 109.0
+    },
+    "figure_biography": {
+      "total": 399,
+      "non_empty": 399,
+      "empty": 0,
+      "min_chars": 24,
+      "avg_chars": 327.4,
+      "median_chars": 180,
+      "max_chars": 4446,
+      "avg_words": 73.4
+    }
+  },
+  "page_errors": [
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-1.pdf",
+      "file_page": 25,
+      "events_fp": [],
+      "events_fn": [],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [],
+      "places_fp": [],
+      "places_fn": [],
+      "printed_page_gt": 23,
+      "printed_page_pred": 23
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-1.pdf",
+      "file_page": 120,
+      "events_fp": [],
+      "events_fn": [
+        "Quá trình tan rã của quan hệ cộng đồng nguyên thủy",
+        "Sự hình thành tầng lớp thống trị trong xã hội Văn Lang",
+        "Sự ra đời của Nhà nước Văn Lang",
+        "Xung đột giữa các bộ lạc thời Hùng Vương",
+        "Hoạt động tổ chức và chỉ huy chống xâm lược của các thủ lĩnh bộ lạc",
+        "Các cuộc chiến đấu chống giặc theo truyền thuyết dân gian"
+      ],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "bồ chính",
+        "già làng",
+        "hùng vương",
+        "lạc hầu",
+        "lạc tướng",
+        "mai an tiêm",
+        "pô chiềng",
+        "tù trưởng",
+        "tộc trưởng"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "biển",
+        "phùng nguyên",
+        "rừng núi",
+        "sông cả",
+        "đông sơn"
+      ],
+      "printed_page_gt": 118,
+      "printed_page_pred": 118
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-1.pdf",
+      "file_page": 300,
+      "events_fp": [
+        "Cho nên, khoảng năm 687, Lưu Diên Hựu khi ra giữ chức Đô hộ Giao Châu đã bắt thu toàn bộ số thuế khóa của Lĩnh Nam, mà trước đó theo quy...",
+        "Sách Cựu Đường thư cho biết"
+      ],
+      "events_fn": [
+        "Lưu Diên Hựu tăng thuế tại Giao Châu",
+        "Chính sách bóc lột thuế khóa dưới thời nhà Đường",
+        "Lý Trác tăng cường bóc lột nhân dân Giao Châu",
+        "Các cuộc chiến tranh và xâm chiếm Giao Châu",
+        "Sự phát triển của nghề thủ công ở Giao Châu",
+        "Sự bảo lưu truyền thống gốm Đông Sơn"
+      ],
+      "years_fp": [
+        "(687, None)",
+        "(853, 856)"
+      ],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "lý trác",
+        "lưu diên hựu"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "chiêm thành",
+        "chân lạp",
+        "giao châu",
+        "lĩnh nam",
+        "nam chiếu"
+      ],
+      "printed_page_gt": 298,
+      "printed_page_pred": 298
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 25,
+      "events_fp": [],
+      "events_fn": [
+        "Cao Biền được bổ nhiệm Hữu Kim Ngô đại tướng quân",
+        "Cao Biền được điều đi làm Tiết độ sứ Thiên Bình",
+        "Tăng Cổn được bổ nhiệm làm Tiết độ sứ An Nam",
+        "Biến động trong hàng ngũ quân đội tại phủ thành Tổng Bình"
+      ],
+      "years_fp": [
+        "(875, None)"
+      ],
+      "years_fn": [
+        "(868, None)",
+        "(874, None)",
+        "(875, 878)",
+        "(880, None)"
+      ],
+      "figures_fp": [
+        "thiên bình"
+      ],
+      "figures_fn": [
+        "tăng cổn"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "thiên bình",
+        "tây xuyên"
+      ],
+      "printed_page_gt": 26,
+      "printed_page_pred": 26
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 60,
+      "events_fp": [],
+      "events_fn": [
+        "Xây dựng và hoàn thiện hệ thống thành Cổ Loa",
+        "Cuộc khai quật khảo cổ tại khu vực Cổ Loa"
+      ],
+      "years_fp": [],
+      "years_fn": [
+        "(2005, None)"
+      ],
+      "figures_fp": [],
+      "figures_fn": [
+        "bà họ đỗ",
+        "ngô quyền"
+      ],
+      "places_fp": [
+        "cột cờ"
+      ],
+      "places_fn": [
+        "cổ loa",
+        "gò cột cờ",
+        "làng dục tú",
+        "thành ngoài cổ loa",
+        "thành nội cổ loa",
+        "thành trung cổ loa"
+      ],
+      "printed_page_gt": null,
+      "printed_page_pred": 61
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 12,
+      "events_fp": [],
+      "events_fn": [],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "phạm công trứ"
+      ],
+      "places_fp": [],
+      "places_fn": [],
+      "printed_page_gt": 13,
+      "printed_page_pred": null
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-1.pdf",
+      "file_page": 150,
+      "events_fp": [],
+      "events_fn": [
+        "Sấm truyền về sự hưng thịnh của họ Lý tại Cổ Pháp",
+        "Lý Công Uẩn được sư Vạn Hạnh ủng hộ lên ngôi",
+        "Lê Ngọa Triều nghi ngờ và tìm cách tiêu diệt những người họ Lý",
+        "Lý Công Uẩn tham gia lực lượng túc vệ trong triều đình Tiền Lê",
+        "Sự vận động của Đào Cam Mộc nhằm đưa Lý Công Uẩn lên ngôi"
+      ],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "lê ngọa triều",
+        "lý công uẩn",
+        "nguyễn đê",
+        "vạn hạnh",
+        "đào cam mộc"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "chùa tiêu sơn",
+        "cổ pháp"
+      ],
+      "printed_page_gt": 151,
+      "printed_page_pred": 151
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-2.pdf",
+      "file_page": 20,
+      "events_fp": [],
+      "events_fn": [
+        "Nhà Lý bắt giữ thân nhân của Nùng Trí Cao tại Đặc Ma",
+        "Nhà Lý củng cố khối đoàn kết dân tộc trong Đại Việt",
+        "Nhà Lý duy trì quan hệ bang giao với nhà Tống",
+        "Nhà Tống xâm lược Đại Việt"
+      ],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "a nùng",
+        "kế phong",
+        "kỳ tông",
+        "lê đại hành",
+        "lý nhân tông",
+        "lý thái tổ",
+        "nùng trí cao",
+        "nùng trí quang"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "chiêm thành",
+        "nhà tống",
+        "đại việt",
+        "đặc ma"
+      ],
+      "printed_page_gt": 212,
+      "printed_page_pred": 212
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-2.pdf",
+      "file_page": 55,
+      "events_fp": [],
+      "events_fn": [
+        "Phát triển thủ công nghiệp thời Lý",
+        "Tổ chức thủ công nghiệp nhà nước thời Lý",
+        "Phát triển thủ công nghiệp tư nhân thời Lý"
+      ],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [],
+      "places_fp": [],
+      "places_fn": [],
+      "printed_page_gt": 247,
+      "printed_page_pred": 247
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-2.pdf",
+      "file_page": 135,
+      "events_fp": [],
+      "events_fn": [
+        "Vua Lý ban chức tước cho hoàng tộc khi lên ngôi",
+        "Nhà Lý ban quốc tính cho người có công với triều đình"
+      ],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "dực thánh vương",
+        "khai quốc vương",
+        "khai thiên vương",
+        "lý thái tổ",
+        "lý thường kiệt",
+        "mâu du đô",
+        "phí công tín",
+        "trung hiển",
+        "vũ uy vương",
+        "vũ đạo vương",
+        "đông chinh vương",
+        "đỗ anh vũ",
+        "đỗ kính tu"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "đại việt"
+      ],
+      "printed_page_gt": null,
+      "printed_page_pred": 327
+    },
+    {
+      "file_name": "Lich-su-Viet-Nam-tap-2-3.pdf",
+      "file_page": 20,
+      "events_fp": [],
+      "events_fn": [
+        "Nhà Trần quy định thời hạn khảo duyệt và thăng chức tước cho quan lại",
+        "Nhà Trần tổ chức hệ thống quan lại ở địa phương",
+        "Phát triển bộ máy quan liêu trung ương tập quyền thời Trần"
+      ],
+      "years_fp": [],
+      "years_fn": [],
+      "figures_fp": [],
+      "figures_fn": [
+        "nguyễn hồng phong",
+        "phan huy chú",
+        "trần thị vinh"
+      ],
+      "places_fp": [],
+      "places_fn": [
+        "đại việt"
+      ],
+      "printed_page_gt": 376,
+      "printed_page_pred": 376
+    }
+  ]
+}

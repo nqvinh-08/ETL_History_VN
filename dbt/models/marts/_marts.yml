@@ -6,10 +6,21 @@ models:
       - name: date_certainty
         data_tests:
           - accepted_values:
-              arguments: {values: ['exact', 'approximate']}
+              arguments: {values: ['exact', 'approximate', 'unknown']}
   - name: publish_event_sources
     columns:
       - name: event_code
         data_tests:
           - relationships:
               arguments: {to: ref('publish_events'), field: event_code}
+  - name: coverage_report
+    columns:
+      - {name: event_code, data_tests: [unique, not_null]}
+  - name: verified_content_quality
+    columns:
+      - {name: event_code, data_tests: [unique, not_null]}
+  - name: publish_content_claims
+    columns:
+      - {name: draft_id, data_tests: [not_null]}
+      - {name: claim_text, data_tests: [not_null]}
+      - {name: source_quote, data_tests: [not_null]}

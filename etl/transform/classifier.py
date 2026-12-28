@@ -64,6 +64,8 @@ def classify_event_match(
     tok_b = _event_tokens(title_b)
     union = tok_a | tok_b
     jaccard = len(tok_a & tok_b) / len(union) if union else 0.0
+    overlap = len(tok_a & tok_b)
+    containment = overlap / min(len(tok_a), len(tok_b)) if tok_a and tok_b else 0.0
     shared_places = len({p.lower() for p in places_a} & {p.lower() for p in places_b})
     shared_figures = len({f.lower() for f in figures_a} & {f.lower() for f in figures_b})
     same_type = (type_a or "").lower() == (type_b or "").lower()
@@ -74,14 +76,14 @@ def classify_event_match(
             return "uncertain"
         return "distinct"
 
-    if jaccard >= 0.45:
+    if containment >= 0.80 and (shared_places >= 1 or shared_figures >= 1):
         return "merge"
-    if shared_places >= 1 and (shared_figures >= 1 or jaccard >= 0.25):
+    if shared_places >= 1 and (shared_figures >= 1 or jaccard >= 0.35):
         return "merge"
-    if shared_figures >= 1 and same_type and jaccard >= 0.25:
+    if shared_figures >= 1 and same_type and jaccard >= 0.40:
         return "merge"
 
-    if shared_places >= 1 or shared_figures >= 1 or (same_type and jaccard >= 0.15):
+    if shared_places >= 1 or shared_figures >= 1 or (same_type and jaccard >= 0.20):
         return "uncertain"
     return "distinct"
 

@@ -5,6 +5,8 @@ import fnmatch
 import hashlib
 import json
 from pathlib import Path
+import re
+import unicodedata
 from typing import Dict, Tuple
 
 from etl.db import DatabaseClient
@@ -19,6 +21,11 @@ def _clip(val: str | None, max_len: int) -> str | None:
         return None
     s = val.strip()
     return s[:max_len] if len(s) > max_len else s
+
+
+def _normalize_alias(value: str) -> str:
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", normalized)).strip()
 
 
 class DatabaseLoader:
@@ -202,6 +209,14 @@ class DatabaseLoader:
             (source_id,),
         )
         self.db.execute(
+            "delete from app.figure_aliases where source_id = %s and verification_status != 'verified'",
+            (source_id,),
+        )
+        self.db.execute(
+            "delete from app.event_aliases where source_id = %s and verification_status != 'verified'",
+            (source_id,),
+        )
+        self.db.execute(
             "delete from app.event_versions where status = 'draft' and coalesce(verification_status, 'needs_review') != 'verified' "
             "and id not in (select event_version_id from app.event_version_sources)"
         )
@@ -329,6 +344,15 @@ class DatabaseLoader:
                 "values (%s, %s, %s, %s, %s, 'needs_review') on conflict do nothing",
                 (fig_id, source_id, printed_page, file_page, quote),
             )
+        for alias in fig.aliases:
+            normalized = _normalize_alias(alias)
+            if normalized and normalized != _normalize_alias(fig.name):
+                self.db.execute(
+                    "insert into app.figure_aliases "
+                    "(figure_id, alias_name, normalized_name, source_id) "
+                    "values (%s, %s, %s, %s) on conflict do nothing",
+                    (fig_id, alias, normalized, source_id),
+                )
         return fig_id
 
     def _upsert_dynasty(self, dyn: ExtractedDynasty, source_id: int) -> int:
@@ -542,6 +566,18 @@ class DatabaseLoader:
                 ev_row = self.db.fetchone("select id from app.events where code = %s", (target_code,))
                 assert ev_row is not None
                 event_id = int(ev_row[0])
+
+                canonical_title = self.db.fetchone(
+                    "select title from app.event_versions where event_id = %s and version_no = 1",
+                    (event_id,),
+                )
+                if canonical_title is not None and _normalize_alias(str(canonical_title[0])) != _normalize_alias(ev.title):
+                    self.db.execute(
+                        "insert into app.event_aliases "
+                        "(event_id, alias_name, normalized_name, source_id) "
+                        "values (%s, %s, %s, %s) on conflict do nothing",
+                        (event_id, ev.title, _normalize_alias(ev.title), source_id),
+                    )
 
                 ver_row = self.db.fetchone(
                     "select id, status, verification_status from app.event_versions where event_id = %s and version_no = 1",

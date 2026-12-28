@@ -81,7 +81,7 @@ Hàm `transform_document(doc)` ([etl/transform/classifier.py](file:///home/vinh/
      - **Triều đại (`ExtractedDynasty`)**: Tên nhà/triều đại (`DYNASTY_RE`), niên đại, kinh đô (`CAPITAL_RE`), người sáng lập, bối cảnh thành lập/sụp đổ.
      - **Địa danh (`ExtractedPlace`)**: Địa danh (`PLACE_LOC_RE`) và quan hệ đổi tên cũ/mới (`PLACE_RENAME_RE`: `đổi tên thành`, `trước gọi là`, `nay là`).
    - **Trích xuất Sự kiện (`TransformedEvent`)**:
-     - Câu có mốc thời gian (`parse_historical_dates`) và từ khóa sự kiện (`EVENT_HINT_RE`) được gom thêm tối đa 4 câu diễn biến liền kề (dừng khi gặp mốc năm mới hoặc quá 2.000 ký tự) qua `_collect_context_sentences()`.
+     - Câu có mốc thời gian (`parse_historical_dates`) và từ khóa sự kiện (`EVENT_HINT_RE`) được gom với các câu diễn biến liền kề cho tới mốc năm mới hoặc ranh giới chunk; không còn giới hạn cố định 4 câu/2.000 ký tự. Những câu không có năm vẫn có thể được đưa vào bản nháp LLM nếu được chọn làm bằng chứng.
      - Phân loại 14 loại sự kiện (`classify_event_type`), trích xuất 9 trường phân tích sâu (`context`, `root_cause`, `direct_cause`, `objectives`, `forces`, `direct_result`, `long_term_impact`, `historical_significance`, `historical_lessons`) và tạo danh sách diễn biến theo thứ tự (`build_timeline_stages`).
    - **Khử trùng & Gộp (`_merge_event`)**:
      - Sinh mã ổn định `event_code = EV_<BC|AD><year>_<SHA1_8>` từ `(start_year, normalized_title)`.
@@ -120,9 +120,19 @@ flowchart TD
     UpsertVer --> Commit
 ```
 
-- **Hỗ trợ song song PostgreSQL & SQLite** (`etl/db.py`): Tự động chuyển đổi cú pháp SQL tương thích khi chạy production (PostgreSQL) hoặc unit test (SQLite).
+- **Cơ sở dữ liệu PostgreSQL** (`etl/db.py`): Schema ETL được khởi tạo và nâng cấp qua `sql/init.sql` cùng các file `sql/migrations/`; test tích hợp cũng dùng PostgreSQL test riêng.
 - **Bảo vệ dữ liệu đã duyệt**: Bản ghi ở trạng thái khác `draft` hoặc có `verification_status = 'verified'` không bị ETL ghi đè nội dung chính.
 - **Ghi nhận mâu thuẫn đa tài liệu**: Mâu thuẫn về năm sinh/năm mất nhân vật, niên đại triều đại, hoặc `start_year` của sự kiện giữa các PDF được lưu vào `app.extraction_conflicts` với `status = 'needs_review'` kèm trích dẫn nguồn cũ và nguồn mới.
+
+---
+
+## 4–7. Bằng chứng, hợp nhất, duyệt và vận hành
+
+- **Nội dung có bằng chứng**: `raw.source_passages` lưu văn bản nguyên gốc theo nguồn, chương/mục và trang. `python3 -m etl.generate_content` chỉ gửi evidence thuộc một chương được chỉ định; không bật mạng nếu thiếu `--allow-network`. Cache response theo model/prompt/input; draft và claim giữ `needs_review` cho tới khi người duyệt xác minh.
+- **Tên khác và khử trùng**: `app.figure_aliases`/`app.event_aliases` lưu alias có nguồn. Cùng năm cộng độ giống tên không tự động đủ điều kiện gộp; địa điểm/nhân vật là tín hiệu bổ sung, ca không rõ ghi conflict để duyệt.
+- **Duyệt và publish**: `python3 -m etl.review ... list-events` / `list-figures` / `list-drafts` xem hàng chờ; `verify-event` / `verify-figure` / `verify-draft` kiểm tra nội dung, năm/thời kỳ, citations và offset. dbt `publish_*` lọc dữ liệu đã xác minh; `publish_content_claims` chỉ đưa claim có citation của target đã xác minh và rút gọn quote hiển thị; `coverage_report` dùng `event_catalog`, còn `verified_content_quality` kiểm kê trường trống và số nguồn.
+- **Python và dbt**: Python thực hiện PDF/OCR/loader; dbt tạo đối sánh, review/coverage và mart. Đây là phạm vi triển khai hiện tại, chưa phải lựa chọn pipeline chuẩn.
+- **Schema và sao lưu**: `sql/init.sql` + migrations là schema ETL thực thi; checksum script đã áp dụng được lưu ở `raw.schema_migrations`; `CSDL.md` là mô hình sản phẩm/web và chưa đồng nhất hoàn toàn. Thay đổi schema mới phải dùng migration mới. Xem README mục “Python và dbt” và “Sao lưu và nạp lại” trước khi chọn hướng hợp nhất hoặc khôi phục.
 
 ---
 
