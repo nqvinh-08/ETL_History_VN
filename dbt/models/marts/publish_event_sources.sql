@@ -16,4 +16,5 @@ select distinct
 from {{ source('app', 'events') }} e
 join published_versions v on v.event_id = e.id and v.version_rank = 1
 join {{ source('app', 'event_version_sources') }} s on s.event_version_id = v.id
-where s.verified
+where e.admin_archived_at is null
+  and s.verified

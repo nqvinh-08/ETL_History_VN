@@ -2,8 +2,43 @@
 from dataclasses import dataclass, field
 import os
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Mapping
+
+from psycopg import ProgrammingError
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 import yaml
+
+
+_PG_CONNECTION_FIELDS = {
+    "host": "PGHOST",
+    "port": "PGPORT",
+    "user": "PGUSER",
+    "password": "PGPASSWORD",
+    "dbname": "PGDATABASE",
+}
+
+
+def validate_db_url_pg_settings(
+    db_url: str,
+    environ: Mapping[str, str] | None = None,
+) -> None:
+    """Reject ETL/dbt invocations whose connection settings target different databases."""
+    settings = os.environ if environ is None else environ
+    try:
+        db_settings = conninfo_to_dict(db_url)
+    except ProgrammingError as exc:
+        raise ValueError("DB_URL is not valid PostgreSQL connection information.") from exc
+
+    mismatches = [
+        variable
+        for field_name, variable in _PG_CONNECTION_FIELDS.items()
+        if db_settings.get(field_name) != settings.get(variable)
+    ]
+    if mismatches:
+        raise ValueError(
+            "DB_URL and PG* settings must describe the same connection; "
+            f"mismatched variables: {', '.join(mismatches)}."
+        )
 
 
 def _load_dotenv(env_path: Path) -> None:
@@ -19,6 +54,13 @@ def _load_dotenv(env_path: Path) -> None:
         val = val.strip().strip('"').strip("'")
         if key and key not in os.environ:
             os.environ[key] = val
+
+
+def load_environment(project_root: Path) -> None:
+    """Load project environment variables without constructing a database config."""
+    if os.environ.get("PYTHON_DOTENV_DISABLED") == "1":
+        return
+    _load_dotenv(Path(project_root).resolve() / ".env")
 
 
 @dataclass
@@ -37,7 +79,7 @@ class ETLConfig:
 
     def __post_init__(self) -> None:
         self.project_root = Path(self.project_root).resolve()
-        _load_dotenv(self.project_root / ".env")
+        load_environment(self.project_root)
         if not self.pdf_dir.is_absolute():
             self.pdf_dir = (self.project_root / self.pdf_dir).resolve()
         if not self.seeds_dir.is_absolute():
@@ -52,14 +94,20 @@ class ETLConfig:
             if env_url:
                 self.db_url = env_url
             else:
-                pg_host = os.environ.get("PGHOST", "localhost")
-                pg_port = os.environ.get("PGPORT", "5432")
-                pg_user = os.environ.get("PGUSER", "postgres")
-                pg_pass = os.environ.get("PGPASSWORD", "postgres")
-                pg_db = os.environ.get("PGDATABASE", "suviet")
-                self.db_url = (
-                    f"host={pg_host} port={pg_port} user={pg_user} "
-                    f"password={pg_pass} dbname={pg_db}"
+                missing = [
+                    name for name in _PG_CONNECTION_FIELDS.values()
+                    if not os.environ.get(name, "").strip()
+                ]
+                if missing:
+                    raise ValueError(
+                        "Set DB_URL or complete PostgreSQL settings; missing: "
+                        + ", ".join(missing)
+                    )
+                self.db_url = make_conninfo(
+                    **{
+                        field_name: os.environ[variable]
+                        for field_name, variable in _PG_CONNECTION_FIELDS.items()
+                    }
                 )
 
         # Đọc metadata tùy chọn (nếu người dùng có file data/sources_metadata.yml)

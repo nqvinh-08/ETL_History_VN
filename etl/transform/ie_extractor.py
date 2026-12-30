@@ -217,10 +217,9 @@ def extract_figures_from_sentence(
         fig = figures_map[norm]
         if resolved_title and resolved_title not in fig.titles_positions:
             fig.titles_positions.append(resolved_title)
-        if sent not in fig.biography_snippets and len(fig.biography_snippets) < 12:
+        if sent not in fig.biography_snippets:
             fig.biography_snippets.append(sent)
-        if len(fig.citations) < 20:
-            fig.citations.append((printed_page, file_page, sent[:400]))
+        fig.citations.append((printed_page, file_page, sent))
 
         # Chỉ trích xuất thuộc tính tiểu sử trong phạm vi local_ctx của chính nhân vật này
         if not fig.birth_name:
@@ -286,6 +285,16 @@ def extract_figures_from_sentence(
         next_start = mentions[idx + 1][0] if idx + 1 < len(mentions) else len(sent)
         local_ctx = sent[s_pos:next_start]
         _register(raw_name, title=title, local_ctx=local_ctx)
+
+    # Bổ sung ngữ cảnh cho các nhân vật đã nhận diện trước đó nếu được nhắc tên trực tiếp trong câu
+    for known_name, fig in figures_map.items():
+        if known_name in found_names:
+            continue
+        if re.search(rf"(?<!\w){re.escape(known_name)}(?!\w)", sent):
+            found_names.append(known_name)
+            if sent not in fig.biography_snippets:
+                fig.biography_snippets.append(sent)
+            fig.citations.append((printed_page, file_page, sent))
 
     return found_names
 

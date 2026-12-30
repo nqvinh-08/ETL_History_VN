@@ -34,6 +34,34 @@ EVENT_HINT_RE = re.compile(
     re.IGNORECASE,
 )
 
+NON_EVENT_SECTION_RE = re.compile(
+    r"(?:TÀI\s+LIỆU\s+THAM\s+KHẢO|MỤC\s+LỤC|BẢNG\s+CH[ỮỬ]\s*VIẾT\s+TẮT|NHÓM\s+BIÊN\s+SOẠN|BIÊN\s+MỤC\s+TRÊN)",
+    re.IGNORECASE,
+)
+NON_EVENT_TABLE_HEADER_RE = re.compile(
+    r"(?:tác\s+giả|tên\s+sách|chữ\s+viết\s+tắt|ký\s+hiệu|nhóm\s+biên\s+soạn)",
+    re.IGNORECASE,
+)
+JUNK_EVENT_TITLE_RE = re.compile(
+    r"^(?:T\s*ập\s+\d+|giữ\s+chức\s+\d+\s+lần|chương\s+[IVXLC\d]+|phần\s+[IVXLC\d]+)$",
+    re.IGNORECASE,
+)
+PERSON_LIST_TITLE_RE = re.compile(
+    r"^[A-ZĐÂĂÊÔƠƯ][a-zà-ỹ]+(?:\s+[A-ZĐÂĂÊÔƠƯ][a-zà-ỹ]+){1,3}(?:\s*,\s*[A-ZĐÂĂÊÔƠƯ][a-zà-ỹ]+(?:\s+[A-ZĐÂĂÊÔƠƯ][a-zà-ỹ]+){1,3})*$"
+)
+COMMENTARY_PREFIX_RE = re.compile(
+    r"^(?:sau\s+hơn|trong\s+đền|sử\s+cũ|bản\s+đồ|lúc\s+này|vùng\s+|ở\s+khu\s+vực|hiện\s+nay)",
+    re.IGNORECASE,
+)
+SOURCE_CITATION_TITLE_RE = re.compile(
+    r"^(?:toàn\s+thư\s+chép|sử\s+chép|cương\s+mục(?:\s+chép)?|đại\s+việt\s+sử\s+ký(?:\s+toàn\s+thư)?|việt\s+sử\s+lược|theo\s+sử\s+cũ|xem\s+thêm)$",
+    re.IGNORECASE,
+)
+CONTINUATION_SENT_RE = re.compile(
+    r"^(?:đến\s+năm|tới\s+năm|sau\s+đó|kết\s+quả|từ\s+đó|cuối\s+cùng)\b",
+    re.IGNORECASE,
+)
+
 EVENT_TITLE_STOPWORDS = {
     "năm", "ngày", "tháng", "tại", "ở", "trên", "của", "và", "các", "những",
     "diễn", "ra", "trong", "vào", "cuộc", "sự", "kiện", "lịch", "sử", "do",
@@ -76,11 +104,13 @@ def classify_event_match(
             return "uncertain"
         return "distinct"
 
-    if containment >= 0.80 and (shared_places >= 1 or shared_figures >= 1):
+    if containment >= 0.65 and same_type:
         return "merge"
-    if shared_places >= 1 and (shared_figures >= 1 or jaccard >= 0.35):
+    if shared_places >= 1 and (shared_figures >= 1 or same_type or jaccard >= 0.25 or containment >= 0.50):
         return "merge"
-    if shared_figures >= 1 and same_type and jaccard >= 0.40:
+    if shared_figures >= 1 and same_type and jaccard >= 0.30:
+        return "merge"
+    if (COMMENTARY_PREFIX_RE.match(title_a) or COMMENTARY_PREFIX_RE.match(title_b)) and (shared_places >= 1 or shared_figures >= 1):
         return "merge"
 
     if shared_places >= 1 or shared_figures >= 1 or (same_type and jaccard >= 0.20):
@@ -93,6 +123,7 @@ class SourceCitation:
     source_title: str
     printed_page: Optional[int]
     file_page: int
+    source_quote: str = ""
 
 
 @dataclass
@@ -150,29 +181,55 @@ def _deterministic_event_code(start_year: int, title: str) -> str:
     return f"EV_{prefix}_{digest}"[:40]
 
 
-def _derive_summary(text: str, max_chars: int = 400) -> str:
+def _derive_summary(text: str, max_chars: int = 600) -> str:
     cleaned = clean_text(text)
     if len(cleaned) <= max_chars:
         return cleaned
     return cleaned[: max_chars - 3].rsplit(" ", 1)[0] + "..."
 
 
-def _derive_title_from_sentence(sentence: str) -> str:
+LEADING_DATE_PREFIX_RE = re.compile(
+    r"^(?:(?:vào|từ|đến|tới|khoảng|trước|sau)\s+)?(?:(?:đầu|giữa|cuối|mùa\s+(?:xuân|hạ|thu|đông))\s+)?"
+    r"(?:ngày\s+\d{1,2}\s+)?(?:tháng\s+\d{1,2}\s+)?(?:năm\s+[^,;:]{1,35}?)\s*,\s*",
+    re.IGNORECASE,
+)
+
+
+def _derive_title_from_sentence(sentence: str, max_chars: int = 85) -> str:
     s = clean_text(sentence)
-    first_clause = re.split(r"[;:]", s, maxsplit=1)[0].strip()
-    if len(first_clause) > 140:
-        cut = first_clause[:137].rsplit(" ", 1)[0]
-        return cut + "..."
+    first_clause = re.split(r"[;:—–]", s, maxsplit=1)[0].strip()
+    stripped = LEADING_DATE_PREFIX_RE.sub("", first_clause).strip()
+    if len(stripped) >= 12:
+        first_clause = stripped
+    if len(first_clause) > max_chars:
+        comma_idx = first_clause.rfind(",", 20, max_chars)
+        if comma_idx >= 25:
+            return first_clause[:comma_idx].strip().rstrip(".")
+        cut = first_clause[: max_chars - 3].rsplit(" ", 1)[0]
+        return cut.rstrip(",.") + "..."
     return first_clause.rstrip(".")
 
 
-def _collect_context_sentences(sentences: List[str], idx: int) -> List[str]:
-    """Gom câu hiện tại và các câu diễn biến liền kề (dừng khi gặp mốc năm mới)."""
-    picked = [sentences[idx]]
+def _collect_context_sentences(
+    sentences: List[str],
+    idx: int,
+    base_year: Optional[int] = None,
+) -> List[str]:
+    """Gom toàn bộ nội dung từ khi bắt đầu sự kiện đến khi gặp sự kiện khác (không giới hạn số chữ)."""
+    picked: List[str] = []
+    if CONTINUATION_SENT_RE.match(sentences[idx]) and idx > 0:
+        prev_start = max(0, idx - 2)
+        for prev_idx in range(prev_start, idx):
+            if not parse_historical_dates(sentences[prev_idx]):
+                picked.append(sentences[prev_idx])
+    picked.append(sentences[idx])
     for nxt_idx in range(idx + 1, len(sentences)):
         nxt = sentences[nxt_idx]
-        if parse_historical_dates(nxt):
-            break
+        nxt_dates = parse_historical_dates(nxt)
+        if nxt_dates and EVENT_HINT_RE.search(nxt) and not CONTINUATION_SENT_RE.match(nxt):
+            nxt_year = nxt_dates[0].start_year
+            if base_year is None or nxt_year != base_year:
+                break
         picked.append(nxt)
     return picked
 
@@ -189,9 +246,15 @@ def _extract_events_from_table(
     extracted: List[TransformedEvent] = []
     skipped = 0
 
+    header_text = " ".join(table.headers)
+    if NON_EVENT_TABLE_HEADER_RE.search(header_text):
+        if dropped_logs is not None:
+            dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="non_event_table_header", content_preview=header_text[:120]))
+        return [], len(table.rows)
+
     for row in table.rows:
         row_text = clean_text(" ".join(row))
-        if len(row_text) < 10:
+        if len(row_text) < 20:
             skipped += 1
             if dropped_logs is not None:
                 dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_row_too_short", content_preview=row_text[:120]))
@@ -202,15 +265,20 @@ def _extract_events_from_table(
             if dropped_logs is not None:
                 dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_row_no_date", content_preview=row_text[:120]))
             continue
+        if not EVENT_HINT_RE.search(row_text):
+            skipped += 1
+            if dropped_logs is not None:
+                dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_row_no_event_hint", content_preview=row_text[:120]))
+            continue
 
         pd = dates[0]
         non_date_cells = [c for c in row if not parse_historical_dates(c)]
         title_raw = non_date_cells[0] if non_date_cells else row[-1]
         title = _derive_title_from_sentence(title_raw)
-        if len(title) < 6:
+        if len(title) < 8 or JUNK_EVENT_TITLE_RE.match(title) or PERSON_LIST_TITLE_RE.match(title):
             skipped += 1
             if dropped_logs is not None:
-                dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_title_too_short", content_preview=row_text[:120]))
+                dropped_logs.append(DroppedItem(stage="transform_table", file_page=table.file_page, reason="table_junk_title", content_preview=row_text[:120]))
             continue
 
         figs = set(extract_figures_from_sentence(row_text, printed_page, table.file_page, figures_map))
@@ -254,7 +322,12 @@ def _extract_events_from_table(
                 place_names=plcs,
                 dynasty_names=dyns,
                 timelines=[stage],
-                citations=[SourceCitation(source_title=source_title, printed_page=printed_page, file_page=table.file_page)],
+                citations=[SourceCitation(
+                    source_title=source_title,
+                    printed_page=printed_page,
+                    file_page=table.file_page,
+                    source_quote=" | ".join(table.raw_lines),
+                )],
             )
         )
     return extracted, skipped
@@ -303,7 +376,10 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
                 ex.citations.append(c)
                 existing_cit.add(k)
 
-        if ev.content and ev.content not in ex.content and len(ex.content) < 5000:
+        if COMMENTARY_PREFIX_RE.match(ex.title) and not COMMENTARY_PREFIX_RE.match(ev.title):
+            ex.title = ev.title
+
+        if ev.content and ev.content not in ex.content:
             ex.content = f"{ex.content}\n{ev.content}".strip()
         if len(ev.summary) > len(ex.summary):
             ex.summary = ev.summary
@@ -312,8 +388,14 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
             "context", "root_cause", "direct_cause", "objectives", "forces",
             "direct_result", "long_term_impact", "historical_significance", "historical_lessons", "location_text",
         ):
-            if not getattr(ex, attr) and getattr(ev, attr):
-                setattr(ex, attr, getattr(ev, attr))
+            incoming_val = getattr(ev, attr)
+            if not incoming_val:
+                continue
+            cur_val = getattr(ex, attr)
+            if not cur_val:
+                setattr(ex, attr, incoming_val)
+            elif attr != "location_text" and incoming_val not in cur_val:
+                setattr(ex, attr, f"{cur_val} {incoming_val}".strip())
 
         existing_tl = {(st.raw_excerpt, st.file_page) for st in ex.timelines}
         next_seq = len(ex.timelines) + 1
@@ -344,6 +426,9 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
         sec = detect_section_heading(page) or page_section_map.get(page.file_page)
         if sec:
             current_section = sec
+        if NON_EVENT_SECTION_RE.search(page.raw_text or page.body or "") or (current_section and NON_EVENT_SECTION_RE.search(current_section)):
+            dropped_logs.append(DroppedItem(stage="transform_page", file_page=page.file_page, reason="non_event_section_page", content_preview=(page.body or "")[:120]))
+            continue
         for table in page.tables:
             tbl_events, tbl_skipped = _extract_events_from_table(
                 table,
@@ -377,15 +462,29 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
                 dropped_logs.append(DroppedItem(stage="transform_sentence", file_page=file_page, reason="no_historical_date", content_preview=sent[:120]))
                 continue
 
+            if len(sent) < 25 or NON_EVENT_SECTION_RE.search(sent) or JUNK_EVENT_TITLE_RE.match(sent):
+                records_skipped += 1
+                dropped_logs.append(DroppedItem(stage="transform_sentence", file_page=file_page, reason="non_event_or_too_short", content_preview=sent[:120]))
+                continue
+
             if not EVENT_HINT_RE.search(sent):
                 records_skipped += 1
                 dropped_logs.append(DroppedItem(stage="transform_sentence", file_page=file_page, reason="no_event_hint", content_preview=sent[:120]))
                 continue
 
             pd = dates[0]
-            ctx_sentences = _collect_context_sentences(sentences, idx)
+            ctx_sentences = _collect_context_sentences(sentences, idx, base_year=pd.start_year)
             full_context = " ".join(ctx_sentences)
             title = _derive_title_from_sentence(sent)
+            if (
+                len(title) < 12
+                or JUNK_EVENT_TITLE_RE.match(title)
+                or PERSON_LIST_TITLE_RE.match(title)
+                or SOURCE_CITATION_TITLE_RE.match(title)
+            ):
+                records_skipped += 1
+                dropped_logs.append(DroppedItem(stage="transform_sentence", file_page=file_page, reason="non_event_title", content_preview=sent[:120]))
+                continue
             code = _deterministic_event_code(pd.start_year, title)
 
             figs = set()
@@ -410,7 +509,7 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
                 event_code=code,
                 title=title,
                 event_type=classify_event_type(full_context),
-                summary=_derive_summary(sent),
+                summary=_derive_summary(full_context, max_chars=500),
                 content=full_context,
                 start_year=pd.start_year,
                 start_month=pd.start_month,
@@ -434,7 +533,12 @@ def transform_document(doc: ExtractedDocument) -> TransformedBundle:
                 place_names=plcs,
                 dynasty_names=dyns,
                 timelines=timelines,
-                citations=[SourceCitation(source_title=source_title, printed_page=printed_page, file_page=file_page)],
+                citations=[SourceCitation(
+                    source_title=source_title,
+                    printed_page=printed_page,
+                    file_page=file_page,
+                    source_quote=sent,
+                )],
                 section_heading=sec_heading,
             )
             _merge_event(ev)

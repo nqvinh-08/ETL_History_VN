@@ -1,0 +1,7 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+psycopg[binary]>=3.2,<4
+pwdlib[argon2]>=0.2,<1
+PyJWT>=2.10,<3
+python-dotenv>=1,<2
+pycairo>=1.25,<2

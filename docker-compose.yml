@@ -1,7 +1,36 @@
 services:
-  postgres:
-    image: postgres:16
-    environment: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: suviet}
-    ports: ["5433:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data]
-volumes: {pgdata: {}}
+  backend:
+    build:
+      context: ./backend
+    environment:
+      PGHOST: host.docker.internal
+      PGPORT: ${PGPORT:?Set PGPORT in .env}
+      PGUSER: ${PGUSER:?Set PGUSER in .env}
+      PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD in .env}
+      PGDATABASE: ${PGDATABASE:?Set PGDATABASE=su_viet in .env}
+      DB_URL: ""
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:4173}
+    ports: ["${WEB_API_PORT:-8000}:8000"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports: ["${WEB_PORT:-4173}:80"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

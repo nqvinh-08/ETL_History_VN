@@ -13,4 +13,6 @@ from {{ source('app', 'events') }} e
 join published_versions v on v.event_id = e.id and v.version_rank = 1
 join {{ source('app', 'event_version_places') }} vp on vp.event_version_id = v.id
 join {{ source('app', 'places') }} p on p.id = vp.place_id
-where p.verification_status = 'verified'
+where e.admin_archived_at is null
+  and p.verification_status = 'verified'
+  and p.admin_archived_at is null

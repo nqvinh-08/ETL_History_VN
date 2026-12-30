@@ -317,7 +317,7 @@ class DatabaseLoader:
 
             if ver_status != "verified":
                 merged_bio = ex_bio or ""
-                if bio_text and bio_text not in merged_bio and len(merged_bio) < 5000:
+                if bio_text and bio_text not in merged_bio:
                     merged_bio = f"{merged_bio}\n{bio_text}".strip()
                 self.db.execute(
                     "update app.figures set "
@@ -676,11 +676,23 @@ class DatabaseLoader:
                         )
 
                 for cit in ev.citations:
-                    self.db.execute(
-                        "insert into app.event_version_sources(event_version_id, source_id, printed_page, file_page, verified) "
-                        "values (%s, %s, %s, %s, false) on conflict do nothing",
-                        (version_id, source_id, cit.printed_page, cit.file_page),
+                    source_quote = (cit.source_quote or "").strip()
+                    passages = self.db.fetchall(
+                        "select id,text from raw.source_passages "
+                        "where document_id=%s and file_page=%s order by passage_no",
+                        (doc_id, cit.file_page),
                     )
+                    passage = next(
+                        (row for row in passages if source_quote and source_quote in (row[1] or "")),
+                        None,
+                    )
+                    if passage is not None:
+                        self.db.execute(
+                            "insert into app.event_version_sources"
+                            "(event_version_id,source_id,printed_page,file_page,verified,passage_id,source_quote) "
+                            "values (%s,%s,%s,%s,false,%s,%s) on conflict do nothing",
+                            (version_id, source_id, cit.printed_page, cit.file_page, passage[0], source_quote),
+                        )
 
                 loaded_count += 1
 

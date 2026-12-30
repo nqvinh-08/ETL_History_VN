@@ -30,3 +30,4 @@ select
     v.historical_lessons
 from {{ source('app', 'events') }} e
 join published_versions v on v.event_id = e.id and v.version_rank = 1
+where e.admin_archived_at is null

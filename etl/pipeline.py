@@ -1,6 +1,8 @@
 """Bộ điều phối chính của pipeline ETL (Discover -> Extract -> Transform -> Validate -> Load -> Audit Log)."""
 from datetime import datetime, timezone
+from dataclasses import asdict
 import logging
+import json
 from pathlib import Path
 from typing import List, Optional
 
@@ -41,6 +43,36 @@ def discover_input_files(pdf_dir: Path, single_file: Optional[Path] = None) -> L
     if not pdf_dir.exists():
         return []
     return sorted(p.resolve() for p in pdf_dir.rglob("*.pdf") if p.is_file())
+
+
+def export_documents(
+    config: ETLConfig,
+    single_file: Optional[Path] = None,
+    export_dir: Optional[Path] = None,
+) -> dict:
+    """Extract documents and export JSON without constructing or contacting a database."""
+    destination = (export_dir or config.output_dir).resolve()
+    destination.mkdir(parents=True, exist_ok=True)
+    files = discover_input_files(config.pdf_dir, single_file=single_file)
+    registry = AdapterRegistry()
+    exported = []
+    for file_path in files:
+        doc = extract_pdf_document(
+            file_path,
+            registry=registry,
+            metadata_overrides=config.metadata_overrides,
+            chunk_min_words=config.chunk_min_words,
+            chunk_max_words=config.chunk_max_words,
+            chunk_overlap_words=config.chunk_overlap_words,
+        )
+        output_path = destination / f"{file_path.stem}.json"
+        if output_path.exists():
+            raise FileExistsError(f"Export output already exists: {output_path}")
+        payload = asdict(doc)
+        with output_path.open("x", encoding="utf-8") as output:
+            json.dump(payload, output, ensure_ascii=False, indent=2)
+        exported.append({"source": str(file_path), "output": str(output_path), "pages": len(doc.pages)})
+    return {"exported": exported, "total": len(exported)}
 
 
 def run_etl(

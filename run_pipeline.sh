@@ -14,9 +14,6 @@ if [[ -f ".env" ]]; then
   set +a
 fi
 
-export PGHOST="${PGHOST:-localhost}" PGPORT="${PGPORT:-5432}" PGUSER="${PGUSER:-postgres}" PGPASSWORD="${PGPASSWORD:-postgres}" PGDATABASE="${PGDATABASE:-suviet}"
-export DB_URL="${DB_URL:-host=$PGHOST port=$PGPORT user=$PGUSER password=$PGPASSWORD dbname=$PGDATABASE}"
-
 WITH_DBT=0
 ARGS=()
 for arg in "$@"; do
@@ -26,6 +23,28 @@ for arg in "$@"; do
     ARGS+=("$arg")
   fi
 done
+
+if [[ "$WITH_DBT" -eq 1 ]]; then
+  : "${PGHOST:?Set PGHOST when running with --with-dbt}"
+  : "${PGPORT:?Set PGPORT when running with --with-dbt}"
+  : "${PGUSER:?Set PGUSER when running with --with-dbt}"
+  : "${PGPASSWORD:?Set PGPASSWORD when running with --with-dbt}"
+  : "${PGDATABASE:?Set PGDATABASE when running with --with-dbt}"
+  if [[ -n "${DB_URL:-}" ]]; then
+    python3 - <<'PY'
+import os
+import sys
+
+from etl.config import validate_db_url_pg_settings
+
+try:
+    validate_db_url_pg_settings(os.environ["DB_URL"])
+except ValueError as exc:
+    print(str(exc), file=sys.stderr)
+    raise SystemExit(2)
+PY
+  fi
+fi
 
 if [[ ${#ARGS[@]} -ge 1 && -e "${ARGS[0]}" ]]; then
   TARGET="$(realpath "${ARGS[0]}")"

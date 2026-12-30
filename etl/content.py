@@ -8,7 +8,7 @@ import re
 import urllib.request
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
 
-from etl.config import ETLConfig
+from etl.config import load_environment
 from etl.evidence import SourcePassage, load_source_passages, select_figure_evidence
 
 
@@ -297,7 +297,7 @@ class GeminiAPIClient:
         allow_network: bool = False,
         urlopen_fn: Callable[..., Any] = urllib.request.urlopen,
     ) -> "GeminiAPIClient":
-        ETLConfig(project_root=project_root or Path(__file__).resolve().parent.parent)
+        load_environment(project_root or Path(__file__).resolve().parent.parent)
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
         if not api_key:
             api_key = os.environ.get("API_KEY_GEMINI", "").strip()

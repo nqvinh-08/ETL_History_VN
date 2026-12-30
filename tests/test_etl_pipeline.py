@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 import cairo
+from psycopg.conninfo import conninfo_to_dict
 
 from etl.config import ETLConfig
 from etl.content import ContentDraftService
@@ -24,21 +25,38 @@ def _get_pg_test_url() -> str | None:
     if not url:
         return None
     try:
+        connection_info = conninfo_to_dict(url)
+    except Exception as exc:
+        raise RuntimeError("TEST_DB_URL is not valid PostgreSQL connection information.") from exc
+    if (
+        connection_info.get("dbname") != "su_viet"
+        or connection_info.get("host") not in {"127.0.0.1", "localhost", "::1"}
+        or str(connection_info.get("port") or "5432") == "5432"
+    ):
+        raise RuntimeError(
+            "ETL integration tests require the isolated su_viet database on a local non-5432 port."
+        )
+    try:
         import psycopg
         with psycopg.connect(url, connect_timeout=2) as con:
-            dbname = con.execute("select current_database()").fetchone()[0]
-            if dbname == "suviet":
-                raise RuntimeError("Không chạy test trực tiếp trên database chính 'suviet'; dùng TEST_DB_URL riêng.")
+            if con.execute("select current_database()").fetchone()[0] != "su_viet":
+                raise RuntimeError("The ETL test database name did not match su_viet.")
         return url
-    except Exception:
+    except psycopg.OperationalError:
         return None
 
 
-def _reset_pg_test_schemas(db_url: str) -> None:
+def _require_fresh_pg_test_database(db_url: str) -> None:
     import psycopg
     with psycopg.connect(db_url) as con:
-        with con.transaction():
-            con.execute("drop schema if exists app cascade; drop schema if exists raw cascade;")
+        existing_schemas = con.execute(
+            "select schema_name from information_schema.schemata "
+            "where schema_name in ('app','raw') order by schema_name"
+        ).fetchall()
+    if existing_schemas:
+        raise RuntimeError(
+            "ETL integration tests require a new disposable database; refusing to remove existing schemas."
+        )
 
 
 def create_pdf(path: Path, pages: list[list[str]], title: str = "", author: str = "") -> None:
@@ -82,7 +100,7 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
     def _require_pg(self) -> None:
         if not self.db_url:
             self.skipTest("Bỏ qua test DB vì thiếu TEST_DB_URL hoặc PostgreSQL test server chưa chạy.")
-        _reset_pg_test_schemas(self.db_url)
+        _require_fresh_pg_test_database(self.db_url)
 
     def _connect(self):
         import psycopg
@@ -330,7 +348,7 @@ class TestHistoricalKnowledgeETL(unittest.TestCase):
         db.close()
         self.assertEqual(published, ("published", "verified"))
         self.assertEqual(citations_verified, (True,))
-        self.assertEqual(migrations_applied, (5,))
+        self.assertEqual(migrations_applied, (6,))
 
     def test_extract_chunking_by_chapter_reign_limits_and_overlap(self) -> None:
         # Tạo 1 chương dài (~4.200 từ) và 2 mục đời vua để kiểm tra chia chunk 1.500-2.500 từ + overlap
